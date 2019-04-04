@@ -1,0 +1,10 @@
+SPECIES=human
+SPECIES2=hsapiens
+SPECIES_1L=h
+#ftp://ftp.sanger.ac.uk/pub/gencode/Gencode_human/release_29/gencode.v25.annotation.gtf.gz
+
+cores=10
+
+.DOC: %.genome.fa.gz
+	GRCh38.p4.genome.fa.gz
+	GRCh38.primary_assembly.genome.fa.gz

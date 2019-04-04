@@ -1,0 +1,4 @@
+SPECIES=mouse
+SPECIES2=mmusculus
+UCSC_VERSION?=mm10
+SPECIES_1L=m
