@@ -8,7 +8,7 @@ relabeled_mouse_genome.fa:	$(BIOINFO_REFERENCE_ROOT)/gencode/dataset/mmusculus/M
 GRCh38_GRCm38.primary_assembly.genome.fa:	relabeled_human_genome.fa relabeled_mouse_genome.fa
 	cat $^ > $@
 
-basic.annotation.gtf:	$(BIOINFO_ROOT)/gencode/dataset/hsapiens/27/basic.annotation.gtf.gz $(BIOINFO_ROOT)/gencode/dataset/mmusculus/M16/basic.annotation.gtf.gz
+basic.annotation.gtf:	$(BIOINFO_REFERENCE_ROOT)/gencode/dataset/hsapiens/27/basic.annotation.gtf.gz $(BIOINFO_REFERENCE_ROOT)/gencode/dataset/mmusculus/M16/basic.annotation.gtf.gz
 	( zcat $<  | perl -pe 'if(!m/^#/){$$_="H".$$_; s/gene_name "/gene_name "H_/}' ;\
 	zcat $^2 | perl -pe 'if(!m/^#/){$$_="M".$$_; s/gene_name "/gene_name "M_/}' ;\
 	) > $@
