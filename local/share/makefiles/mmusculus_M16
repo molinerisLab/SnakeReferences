@@ -2,3 +2,4 @@ SPECIES=mouse
 SPECIES2=mmusculus
 UCSC_VERSION?=mm10
 SPECIES_1L=m
+SPECIES_RSEQC=Mouse_Mus_musculus/mm10
