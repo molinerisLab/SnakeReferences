@@ -163,3 +163,6 @@ repeat_rmsk.ribosomal.bed: repeat_rmsk.txt.gz
 
 basic.annotation.gene_positions: basic.annotation.gtf.gz
 	bawk '$$0!~/^#/ && $$3=="gene"' $< | gtf2tab gene_name | bawk '{print $$1,$$4,$$5,$$9}' > $@
+
+rseqc.HouseKeepingGenes.bed.gz:
+	wget -O $@ https://sourceforge.net/projects/rseqc/files/BED/$(SPECIES_RSEQC).HouseKeepingGenes.bed.gz/download

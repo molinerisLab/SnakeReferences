@@ -18,6 +18,10 @@ primary_assembly.annotation.gtf: $(BIOINFO_REFERENCE_ROOT)/gencode/dataset/hsapi
 	zcat $^2 | perl -pe 'if(!m/^#/){$$_="M".$$_; s/gene_name "/gene_name "M_/}' ;\
 	) > $@
 
+rseqc.HouseKeepingGenes.bed.gz: $(PRJ_ROOT)/dataset/hsapiens/27/rseqc.HouseKeepingGenes.bed.gz $(PRJ_ROOT)/dataset/mmusculus/M16/rseqc.HouseKeepingGenes.bed.gz
+	( zcat $<  | perl -pe '$$_="H".$$_ if !m/^#/';\
+	  zcat $^2 | perl -pe '$$_="M".$$_ if !m/^#/'; )  | gzip > $@
+
 primary_assembly.annotation.rRNA_complete.bed:	$(BIOINFO_REFERENCE_ROOT)/gencode/dataset/hsapiens/27/primary_assembly.annotation.rRNA_complete.bed $(BIOINFO_REFERENCE_ROOT)/gencode/dataset/mmusculus/M16/primary_assembly.annotation.rRNA_complete.bed
 	( cat $<  | perl -pe '$$_="H".$$_ if !m/^#/';\
 	cat $^2 | perl -pe '$$_="M".$$_ if !m/^#/'; ) > $@
