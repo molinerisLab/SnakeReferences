@@ -15,7 +15,7 @@ ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.
 .PRECIOUS: %.genome.fa.gz %.gtf.gz
 
 %.gtf: %.gtf.gz
-	zcat $< > $@
+	gunzip -c $< > $@
 
 %.gtf.bed12: %.gtf
 	gtf2bed12 -i < $< > $@
@@ -63,7 +63,7 @@ gencode.v$(VERSION)lift37.basic.annotation.gtf.gz:
 
 # NB: basic.annotation.gtf.gz.bak is kept as proof, since it's not basic.annotation somehow
 # Since:
-# 'diff <(less basic.annotation.gtf.gz.bak) <(zcat basic.annotation.gtf.gz)' gives plenty of differences
+# 'diff <(less basic.annotation.gtf.gz.bak) <(gunzip -c basic.annotation.gtf.gz)' gives plenty of differences
 # 'diff <(less basic.annotation.gtf.gz.bak) less primary_assembly.annotation.gtf' gives no result (=no difference),
 # so somehow primary_assembly gtf was used instead of the basic annotation
 
