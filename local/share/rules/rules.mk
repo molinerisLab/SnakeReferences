@@ -114,7 +114,7 @@ bwa/GRCm38.primary_assembly.genome.fa.sa: GRCm38.primary_assembly.genome.fa
 	perl -lne 'print if m/gene_type "rRNA"/ or m/gene_type "Mt_rRNA"/ or m/gene_type "Mt_tRNA"/' $< | gtf2bed_Aronesty - > $@
 
 repeat_rmsk.txt.gz:
-	wget -O $@ http://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_DATABASE)/database/rmsk.txt.gz
+	wget -O $@ http://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_VERSION)/database/rmsk.txt.gz
 
 .META: repeat_rmsk.txt.gz
 	1	bin
