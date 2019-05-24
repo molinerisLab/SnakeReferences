@@ -2,6 +2,7 @@ SPECIES=human
 SPECIES2=hsapiens
 SPECIES_1L=h
 SPECIES_RSEQC=Human_Homo_sapiens/hg38
+UCSC_VERSION=hg38
 #ftp://ftp.sanger.ac.uk/pub/gencode/Gencode_human/release_29/gencode.v25.annotation.gtf.gz
 
 cores=10
