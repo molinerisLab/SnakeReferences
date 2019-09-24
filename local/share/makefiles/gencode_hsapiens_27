@@ -1,0 +1,14 @@
+SPECIES=human
+SPECIES2=hsapiens
+UCSC_VERSION?=hg38
+SPECIES_1L=h
+SPECIES_RSEQC=Human_Homo_sapiens/hg38
+
+#ftp://ftp.sanger.ac.uk/pub/gencode/Gencode_human/release_29/gencode.v25.annotation.gtf.gz
+
+cores=10
+
+.DOC: %.genome.fa.gz
+	GRCh38.p4.genome.fa.gz
+	GRCh38.primary_assembly.genome.fa.gz
+
