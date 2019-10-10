@@ -166,3 +166,38 @@ basic.annotation.gene_positions: basic.annotation.gtf.gz
 
 rseqc.HouseKeepingGenes.bed.gz:
 	wget -O $@ https://sourceforge.net/projects/rseqc/files/BED/$(SPECIES_RSEQC).HouseKeepingGenes.bed.gz/download
+
+primary_assembly.annotation.exon.tab: primary_assembly.annotation.gtf
+	grep -v '#' $< | awk '($$3=="exon"){print}' | gtf2tab exon gene_id transcript_id gene_type gene_name transcript_type transcript_name exon_number exon_id level transcript_support_level tag havana_gene havana_transcript > $@
+
+.META: primary_assembly.annotation.exon.tab
+	1	chr
+	2	source
+	3	type
+	4	b
+	5	e
+	6	NA1
+	7	strand
+	8	NA2
+	9	NA3
+	10	exon
+	11	gene_id
+	12	transcript_id
+	13	gene_type
+	14	gene_name
+	15	transcript_type
+	16	transcript_name
+	17	exon_number
+	18	exon_id
+	19	level
+	20	transcript_support_level
+	21	tag
+	22	havana_gene
+	23	havana_transcript
+
+
+%.header_added.gz: %.gz
+	(bawk -M $< | cut -f 2 | transpose; zcat $< ) | gzip > $@
+
+%.header_added: %
+	(bawk -M $< | cut -f 2 | transpose; cat $< ) > $@
