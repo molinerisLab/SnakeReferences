@@ -20,6 +20,9 @@ ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.
 %.gtf.bed12: %.gtf
 	gtf2bed12 -i < $< > $@
 
+%.2bit: %.fa
+	faToTwoBit $< $@
+
 tRNAs.gtf.gz 2wayconspseudos.gtf.gz polyAs.gtf.gz long_noncoding_RNAs.gtf.gz chr_patch_hapl_scaff.basic.annotation.gtf.gz basic.annotation.gtf.gz primary_assembly.annotation.gtf.gz chr_patch_hapl_scaff.annotation.gtf.gz annotation.gtf.gz: %.gtf.gz:
 	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).$@
 
@@ -40,6 +43,9 @@ gencode.v$(VERSION)lift37.basic.annotation.gtf.gz:
 	
 %.genome.fa.gz:
 	wget -O $@ -c "$(FTP_PREFIX)/$@"
+
+%.genome.fold.fa.gz: %.genome.fa.gz
+	zcat $< | fold -w 80 | gzip > $@
 
 
 #customed in makefile:
@@ -81,11 +87,11 @@ primary_assembly.annotation.enst2transcript_name2biotype.map basic.annotation.en
 
 bowtie2_index/GRCh38.primary_assembly.genome.1.bt2 bowtie2_index/GRCm38.primary_assembly.genome.1.bt2: bowtie2_index/%.1.bt2: %.fa
 	mkdir -p bowtie2_index
-	cd bowtie2_index; bowtie2-build ../$< $*
+	cd bowtie2_index; bowtie2-build --threads $(CORES) ../$< $*
 
 bowtie1_index/GRCh38.primary_assembly.genome.1.ebwt bowtie1_index/GRCm38.primary_assembly.genome.1.ebwt: bowtie1_index/%.1.ebwt: %.clean_id.fa
 	mkdir -p bowtie1_index
-	cd bowtie1_index; bowtie-build --threads=$(CORES) ../$< $*
+	docker run -u `id -u`:`id -g` --rm -v $(BIOINFO_ROOT):$(BIOINFO_ROOT)  quay.io/biocontainers/bowtie:1.2.3--py37hc9558a2_0  bash -c "cd $(PWD)/bowtie1_index; bowtie-build --threads=$(CORES) ../$< $*"
 
 #GRCh38.primary_assembly.star_index/STAR_2.5.3a
 
@@ -161,6 +167,15 @@ repeat_rmsk.ribosomal.bed: repeat_rmsk.txt.gz
 %.fa.fai: %.fa
 	samtools faidx $<
 
+%.sorted.gtf: %.gtf
+	gff3sort.pl $< > $@
+
+%.sorted.gtf.gz: %.sorted.gtf
+	bgzip $<
+
+%.sorted.gtf.gz.tbi: %.sorted.gtf.gz
+	tabix $<
+
 basic.annotation.gene_positions: basic.annotation.gtf.gz
 	bawk '$$0!~/^#/ && $$3=="gene"' $< | gtf2tab gene_name | bawk '{print $$1,$$4,$$5,$$9}' > $@
 
@@ -201,3 +216,7 @@ primary_assembly.annotation.exon.tab: primary_assembly.annotation.gtf
 
 %.header_added: %
 	(bawk -M $< | cut -f 2 | transpose; cat $< ) > $@
+
+ucsc_$(UCSC_VERSION).chrom.sizes: 
+	wget -O $@ http://hgdownload.cse.ucsc.edu/goldenPath/$(UCSC_VERSION)/bigZips/$(UCSC_VERSION).chrom.sizes
+
