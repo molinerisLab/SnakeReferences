@@ -220,3 +220,6 @@ primary_assembly.annotation.exon.tab: primary_assembly.annotation.gtf
 ucsc_$(UCSC_VERSION).chrom.sizes: 
 	wget -O $@ http://hgdownload.cse.ucsc.edu/goldenPath/$(UCSC_VERSION)/bigZips/$(UCSC_VERSION).chrom.sizes
 
+%.tss: %.gtf
+	python3 ../../../local/src/gtf2tss.py $< transcript > $@
+
