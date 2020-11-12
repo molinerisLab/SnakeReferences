@@ -119,6 +119,29 @@ bwa/GRCm38.primary_assembly.genome.fa.sa: GRCm38.primary_assembly.genome.fa
 %.annotation.rRNA.bed: %.annotation.gtf
 	perl -lne 'print if m/gene_type "rRNA"/ or m/gene_type "Mt_rRNA"/ or m/gene_type "Mt_tRNA"/' $< | gtf2bed_Aronesty - > $@
 
+############################
+#
+#	Entrez
+#
+
+#for entrez.gene_info.gz see makefile
+
+entrez.gene_info.ensg.map: entrez.gene_info.gz
+	bawk '{print $$GeneID,$$Symbol,$$dbXrefs}' $< | perl -lane 'BEGIN{$$,="\t"} while($$F[2]=~m/Ensembl:(ENSG\d+)/g){print $$F[0],$$F[1],$$1}' > $@
+
+%.annotation.ensg2gene_symbol2entrez2biotype.map: %.annotation.ensg2gene_symbol2biotype.map entrez.gene_info.ensg.map
+	perl -lane 'BEGIN{$$,="\t"} $$F[0]=~s/\.\d+//; print @F' $< | translate -a -v -e NA -f 3 -d -j $^2 1 > $^3
+
+.META: *.annotation.ensg2gene_symbol2entrez2biotype.map
+	1	ensg		ENSG00000223972
+	2	entrez		100287102
+	3	entrez_name	DDX11L1
+	4	gencode_name	DDX11L1
+	5	biotype		transcribed_unprocessed_pseudogene
+
+############################
+
+
 repeat_rmsk.txt.gz:
 	wget -O $@ http://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_VERSION)/database/rmsk.txt.gz
 
