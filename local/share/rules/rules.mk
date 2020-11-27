@@ -3,6 +3,9 @@ SPECIES2?=hsapiens
 SPECIES_1L?=h
 UCSC_VERSION?=hg38
 
+SLIDING_WINDOW_W?=100000
+SLIDING_WINDOW_STEP?=50
+
 STAR_VERSION?=$(shell STAR --version)
 VERSION := $(shell basename `pwd`)
 FTP_PREFIX=ftp://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_$(SPECIES)/release_$(VERSION)
@@ -23,7 +26,15 @@ ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.
 %.2bit: %.fa
 	faToTwoBit $< $@
 
+%.nochr.bed: %.bed
+	sed -e 's/chr//g' $< > $@
+
+gencode.vM20.annotation.custom.gtf:
+	rsync -a --progress andrea@130.192.139.6:/data/datasets/annotations/mm10/gencode.vM20.annotation.custom.gtf .
+
 tRNAs.gtf.gz 2wayconspseudos.gtf.gz polyAs.gtf.gz long_noncoding_RNAs.gtf.gz chr_patch_hapl_scaff.basic.annotation.gtf.gz basic.annotation.gtf.gz primary_assembly.annotation.gtf.gz chr_patch_hapl_scaff.annotation.gtf.gz annotation.gtf.gz: %.gtf.gz:
+	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).$@
+tRNAs.gff3.gz 2wayconspseudos.gff3.gz polyAs.gff3.gz long_noncoding_RNAs.gff3.gz chr_patch_hapl_scaff.basic.annotation.gff3.gz basic.annotation.gff3.gz primary_assembly.annotation.gff3.gz chr_patch_hapl_scaff.annotation.gff3.gz annotation.gff3.gz: %.gff3.gz:
 	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).$@
 
 gencode.v$(VERSION)lift37.basic.annotation.gtf.gz:
@@ -40,6 +51,8 @@ gencode.v$(VERSION)lift37.basic.annotation.gtf.gz:
 
 #transcripts.fa.gz pc_transcripts.fa.gz pc_translations.fa.gz lncRNA_transcripts.fa.gz: %.fa.gz:
 #	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).$@
+%.transcripts.fa.gz:
+	curl -OJ "ftp://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_$(SPECIES)/release_$(VERSION)/$*.transcripts.fa.gz"
 	
 %.genome.fa.gz:
 	wget -O $@ -c "$(FTP_PREFIX)/$@"
@@ -76,16 +89,29 @@ gencode.v$(VERSION)lift37.basic.annotation.gtf.gz:
 # NB: previously, in all 3 map *rules, we used cut -f [field nums] to select the fields instead of grep_columns, but from version to version, the order of fields changes so grepping is safer. still TODO, the final bawk should contain a check, maybe postponing the sed that removes "gene_[a-z]"
 
 primary_assembly.annotation.ensg2biotype.map basic.annotation.ensg2biotype.map: %.annotation.ensg2biotype.map: %.annotation.gtf
-	grep -v '#' $< | awk '($$3=="gene"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns gene_id gene_type | sed -e 's/gene_[a-z]\+\s//g' | tr -d "\"" > $@
+	grep -v '#' $<  | awk '($$3=="gene"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns gene_id gene_type | sed -e 's/gene_[a-z]\+\s//g' | tr -d "\"" > $@
 
 primary_assembly.annotation.ensg2gene_symbol2biotype.map basic.annotation.ensg2gene_symbol2biotype.map: %.annotation.ensg2gene_symbol2biotype.map: %.annotation.gtf
 	grep -v '#' $< | awk '($$3=="gene"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns gene_id gene_type gene_name | sed -e 's/gene_[a-z]\+\s//g' | tr -d "\"" | bawk '{print $$1,$$3,$$2}' > $@
+
+.META: primary_assembly.annotation.ensg2gene_symbol2biotype.map basic.annotation.ensg2gene_symbol2biotype.map
+	1	gene_id		ENSG
+	2	gene_name	HOTAIR
+	3	gene_type	lncRNA
+
+%.annotation.mt: %.annotation.gtf
+	grep '^chrM' $< | awk '($$3=="gene"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns gene_id gene_type gene_name | sed -e 's/gene_[a-z]\+\s//g' | tr -d "\"" \
+	| bawk '$$2=="protein_coding" {$$2="Mt_protein_coding"; print $$1,$$3,$$2} '> $@
 
 
 primary_assembly.annotation.enst2transcript_name2biotype.map basic.annotation.enst2transcript_name2biotype.map: %.annotation.enst2transcript_name2biotype.map: %.annotation.gtf
 	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id transcript_type transcript_name | sed -e 's/transcript_[a-z]\+\s//g' | tr -d "\"" | bawk '{print $$1,$$3,$$2}' > $@
 
-bowtie2_index/GRCh38.primary_assembly.genome.1.bt2 bowtie2_index/GRCm38.primary_assembly.genome.1.bt2: bowtie2_index/%.1.bt2: %.fa
+basic.annotation.ensg2gene_symbol2biotype.mt.map: primary_assembly.annotation.mt basic.annotation.ensg2gene_symbol2biotype.map
+	translate -a -v -e NA -r <(cut -f 2- $<) 2 < $^2 | bawk '{if($$4!="NA"){$$3=$$4} print $$1,$$2,$$3}' > $@
+
+#bowtie2_index/GRCh38.primary_assembly.genome.1.bt2 bowtie2_index/GRCm38.primary_assembly.genome.1.bt2i
+bowtie2_index/%.1.bt2: %.fa
 	mkdir -p bowtie2_index
 	cd bowtie2_index; bowtie2-build --threads $(CORES) ../$< $*
 
@@ -243,6 +269,39 @@ primary_assembly.annotation.exon.tab: primary_assembly.annotation.gtf
 ucsc_$(UCSC_VERSION).chrom.sizes: 
 	wget -O $@ http://hgdownload.cse.ucsc.edu/goldenPath/$(UCSC_VERSION)/bigZips/$(UCSC_VERSION).chrom.sizes
 
-%.tss: %.gtf
+%.tss.bed: %.gtf
 	python3 ../../../local/src/gtf2tss.py $< transcript > $@
+
+basic.annotation.tss.bed.biotype: basic.annotation.tss.bed primary_assembly.annotation.ensg2gene_symbol2biotype.map
+	cat $< | translate -f 2 -d -a -r  $^2 4 | bawk '{print $$1~4,$$8}' > $@
+
+%.exonBy.gene.granges.rds: %.gtf.gz
+	R --slave --vanilla -e 'library(GenomicFeatures);\\
+txdb <- makeTxDbFromGFF("$<", format="gtf");\\
+saveRDS(exonsBy(txdb, by="gene"),"$@")'
+%.exonBy.gene_name.granges.rds: %.gtf.gz
+	R --slave --vanilla -e 'library(GenomicFeatures);\\
+txdb <- makeTxDbFromGFF("$<", format="gtf");\\
+saveRDS(exonsBy(txdb, by="gene_name"),"$@")'
+
+%.annotation.entrez2gene_name.map: %.annotation.enst2transcript_name2biotype2entrez.map
+	bawk '{print $$entrez,$$transcript_name}' $< | perl -pe 's/-\d+$$//' > $@
+
+.META: *.annotation.entrez2gene_name.map
+	1	entrez	NA
+	2	gene_name	DDX11L1-202
+
+%.exon.bed: %.gtf
+	bawk '$$3=="exon"' $< | gff2tab gene_name transcript_type | bawk '{print $$1,$$4,$$5,$$9,"0",$$7,$$10}' | bsort | uniq | bedtools sort > $@
+%.merged.bed: %.bed
+	bedtools merge -i $< > $@
+
+chrom.info:
+	mysql --user=genome --host=genome-mysql.cse.ucsc.edu -A -e \
+        "select chrom, size from $(UCSC_VERSION).chromInfo"  > $@
+
+%.genome.windows.fa.gz: chrom.info %.genome.fa
+	bedtools makewindows -g $< -w $(SLIDING_WINDOW_W) -s $$(bawk 'BEGIN{print $(SLIDING_WINDOW_W)-$(SLIDING_WINDOW_STEP)}') | bedtools getfasta -fi $^2 -bed - | gzip > $@
+
+
 
