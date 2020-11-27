@@ -29,9 +29,6 @@ ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.
 %.nochr.bed: %.bed
 	sed -e 's/chr//g' $< > $@
 
-gencode.vM20.annotation.custom.gtf:
-	rsync -a --progress andrea@130.192.139.6:/data/datasets/annotations/mm10/gencode.vM20.annotation.custom.gtf .
-
 tRNAs.gtf.gz 2wayconspseudos.gtf.gz polyAs.gtf.gz long_noncoding_RNAs.gtf.gz chr_patch_hapl_scaff.basic.annotation.gtf.gz basic.annotation.gtf.gz primary_assembly.annotation.gtf.gz chr_patch_hapl_scaff.annotation.gtf.gz annotation.gtf.gz: %.gtf.gz:
 	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).$@
 tRNAs.gff3.gz 2wayconspseudos.gff3.gz polyAs.gff3.gz long_noncoding_RNAs.gff3.gz chr_patch_hapl_scaff.basic.annotation.gff3.gz basic.annotation.gff3.gz primary_assembly.annotation.gff3.gz chr_patch_hapl_scaff.annotation.gff3.gz annotation.gff3.gz: %.gff3.gz:
@@ -274,15 +271,6 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 
 basic.annotation.tss.bed.biotype: basic.annotation.tss.bed primary_assembly.annotation.ensg2gene_symbol2biotype.map
 	cat $< | translate -f 2 -d -a -r  $^2 4 | bawk '{print $$1~4,$$8}' > $@
-
-%.exonBy.gene.granges.rds: %.gtf.gz
-	R --slave --vanilla -e 'library(GenomicFeatures);\\
-txdb <- makeTxDbFromGFF("$<", format="gtf");\\
-saveRDS(exonsBy(txdb, by="gene"),"$@")'
-%.exonBy.gene_name.granges.rds: %.gtf.gz
-	R --slave --vanilla -e 'library(GenomicFeatures);\\
-txdb <- makeTxDbFromGFF("$<", format="gtf");\\
-saveRDS(exonsBy(txdb, by="gene_name"),"$@")'
 
 %.annotation.entrez2gene_name.map: %.annotation.enst2transcript_name2biotype2entrez.map
 	bawk '{print $$entrez,$$transcript_name}' $< | perl -pe 's/-\d+$$//' > $@
