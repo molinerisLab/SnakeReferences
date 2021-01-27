@@ -1,0 +1,21 @@
+name: gencode_0.1
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - cython
+  - samtools
+  - star
+  - gff3sort
+  - ucsc-fatotwobit
+  - python=2.7
+  - pandas
+  - ucsc-bedgraphtobigwig
+  - ucsc-genepredtobed
+  - ucsc-psltobed
+  - ucsc-bedtogenepred
+  - ucsc-genepredtogtf
+  - bowtie2
+prefix: /sto1/ref/miniconda2/envs/gencode_0.1
+

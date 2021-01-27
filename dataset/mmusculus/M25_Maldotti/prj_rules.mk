@@ -1,0 +1,1 @@
+../../../local/share/rules/prj_rules-mmusculus_M25_Maldotti.mk
