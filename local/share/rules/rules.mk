@@ -2,6 +2,7 @@ SPECIES?=human
 SPECIES2?=hsapiens
 SPECIES_1L?=h
 UCSC_VERSION?=hg38
+ENSEMBL_ARCHIVE?=aug2020
 
 SLIDING_WINDOW_W?=100000
 SLIDING_WINDOW_STEP?=50
@@ -9,6 +10,7 @@ SLIDING_WINDOW_STEP?=50
 STAR_VERSION?=$(shell STAR --version)
 VERSION := $(shell basename `pwd`)
 FTP_PREFIX=ftp://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_$(SPECIES)/release_$(VERSION)
+MARTSERVICE_URL:=http://$(ENSEMBL_ARCHIVE).ensembl.org/biomart/martservice
 CORES?=32
 
 ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.gtf.gz polyAs.gtf.gz long_noncoding_RNAs.gtf.gz chr_patch_hapl_scaff.basic.annotation.gtf.gz basic.annotation.gtf.gz primary_assembly.annotation.gtf.gz chr_patch_hapl_scaff.annotation.gtf.gz annotation.gtf.gz GRC$(SPECIES_1L)38.primary_assembly.star_index/$(STAR_VERSION)/SA primary_assembly.annotation.rRNA_complete.bed
@@ -112,7 +114,8 @@ bowtie2_index/%.1.bt2: %.fa
 	mkdir -p bowtie2_index
 	cd bowtie2_index; bowtie2-build --threads $(CORES) ../$< $*
 
-bowtie1_index/GRCh38.primary_assembly.genome.1.ebwt bowtie1_index/GRCm38.primary_assembly.genome.1.ebwt: bowtie1_index/%.1.ebwt: %.clean_id.fa
+#bowtie1_index/GRCh38.primary_assembly.genome.1.ebwt bowtie1_index/GRCm38.primary_assembly.genome.1.ebwt
+bowtie1_index/%.1.ebwt: %.clean_id.fa
 	mkdir -p bowtie1_index
 	docker run -u `id -u`:`id -g` --rm -v $(BIOINFO_ROOT):$(BIOINFO_ROOT)  quay.io/biocontainers/bowtie:1.2.3--py37hc9558a2_0  bash -c "cd $(PWD)/bowtie1_index; bowtie-build --threads=$(CORES) ../$< $*"
 
@@ -269,7 +272,7 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 %.tss.bed: %.gtf
 	python3 ../../../local/src/gtf2tss.py $< transcript > $@
 
-basic.annotation.tss.bed.biotype: basic.annotation.tss.bed primary_assembly.annotation.ensg2gene_symbol2biotype.map
+%.biotype: % primary_assembly.annotation.ensg2gene_symbol2biotype.map
 	cat $< | translate -f 2 -d -a -r  $^2 4 | bawk '{print $$1~4,$$8}' > $@
 
 %.annotation.entrez2gene_name.map: %.annotation.enst2transcript_name2biotype2entrez.map
@@ -291,5 +294,60 @@ chrom.info:
 %.genome.windows.fa.gz: chrom.info %.genome.fa
 	bedtools makewindows -g $< -w $(SLIDING_WINDOW_W) -s $$(bawk 'BEGIN{print $(SLIDING_WINDOW_W)-$(SLIDING_WINDOW_STEP)}') | bedtools getfasta -fi $^2 -bed - | gzip > $@
 
+
+#########################################
+#
+#	homology
+#
+
+mmusculus.ensembl_mart.homolog.gz:
+	sed 's/__SPECIES__/hsapiens/g; s/__HOMOLOG_SPECIES__/mmusculus/g' < $(PRJ_ROOT)/local/src/ensembl_mart_hortologous.xml > $@.tmp
+	wget -q -O - --post-file $@.tmp $(MARTSERVICE_URL) | gzip > $@
+	rm $@.tmp
+
+.META: *.mart.homolog.gz *.mart.homolog.one2one_through_gene_name.gz *.mart.homolog.one2one_through_gene_name.missing_with_description.gz
+	1	ensembl_gene                 
+	2	homolog_gene
+	3	orthology_type              
+	4	subtype                      
+	5	orthology_confidence         
+	6	perc_id                      
+	7	canonical_transcript_protein 
+	8	ensembl_peptide              
+	9	chromosome                 
+	10	chrom_start                  
+	11	chrom_end                    
+	12	perc_id_r1                   
+	13	gene_name
+	14	homolog_gene_name
+
+%.mart.homolog.one2one_through_gene_name.gz: %.mart.homolog.gz gene-name.map.gz ../../%/$(VERSION)/gene-name.map.gz
+	(\
+		bawk '$$homolog_gene && $$orthology_type=="ortholog_one2one"' $<;\
+		bawk '$$homolog_gene && $$orthology_type!="ortholog_one2one"' $<\
+		| translate -a <(zcat $^2) 1 \
+		| translate -a -k <(	bawk '{print $$2,$$1}' $^3 \
+					| collapsesets 2 | grep -v ';'\            *take only names associated to only one homolog_gene*
+					| bawk '{print $$2,$$1}'\
+			 	  ) 3 \
+		| bawk 'BEGIN{IGNORECASE = 1} $$2==$$4 {print $$1,$$3,$$5"_uniq_through_gene_name",$$6~14}' \
+	) \
+	| translate -a -r <(zcat $^2) 1 \
+	| translate -a -r <(zcat $^3) 2 \
+	| gzip > $@
+
+
+%.mart.homolog.one2one_through_gene_name.missing_with_description.pre.gz: %.mart.homolog.gz gene-readable.map.gz ../../%/$(VERSION)/gene-readable.map.gz 
+	bawk '!$$homolog_gene' $<\
+	| translate -k -a <(bawk '$$description {print $$gene_id,$$gene_name,$$description}' $^2 | perl -pe 's/\s+\[.*//' | sort | uniq \
+				| translate -a -f 3 -d -k  <(bawk '{print $$gene_id,$$gene_name,$$description}' $^3 | perl -pe 's/\s+\[.*//' | sort | uniq) 3 \
+		) 1 \
+	| grep -v ';' \         *take only description associated to only one gene*
+	| gzip > $@
+
+%.mart.homolog.one2one_through_gene_name.missing_with_description.gz: %.mart.homolog.one2one_through_gene_name.gz %.mart.homolog.one2one_through_gene_name.missing_with_description.pre.gz
+	(zcat $<;\
+	 bawk '{print $$1,$$4,"ortholog_through_description","NA","NA","NA","NA","NA","NA","NA","NA","NA",$$2,$$5}' $^2;\
+	) | gzip > $@
 
 
