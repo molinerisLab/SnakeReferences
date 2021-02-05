@@ -272,7 +272,7 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 %.tss.bed: %.gtf
 	python3 ../../../local/src/gtf2tss.py $< transcript > $@
 %.tss.avg.bed: basic.annotation.tss.bed
-	bawk '{print $$1";"$$4";"$$5";"$$6,$$2}' $< | bsort -k1,1 | stat_base -g -a | perl -pe 's/\.\d$$//' | tr ";" "\t" | bawk '{print $$1,$$5,$$5+1,$$3,$$4}' > $^2
+	bawk '{print $$1";"$$4";"$$5";"$$6,$$2}' $< | bsort -k1,1 | stat_base -g -a | perl -pe 's/\.\d$$//' | tr ";" "\t" | bawk '{print $$1,$$5,$$5+1,$$2,$$3,$$4}' > $@
 
 %.biotype: % primary_assembly.annotation.ensg2gene_symbol2biotype.map
 	cat $< | translate -f 2 -d -a -r  $^2 4 | bawk '{print $$1~4,$$8}' > $@
