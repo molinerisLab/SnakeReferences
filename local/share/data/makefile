@@ -16,3 +16,9 @@ conda_env_setup: conda_env_created
 lncSmad7.psl: /sto1/epigen/Maldotti_lncSMAD7/lncSMAD7_target/local/share/data/mouse_lncRNASmad7.fa
         manually downloaded from ucsc blat on mm10 starting from lncsmad7_full
         UPDATE: lncSmad7-check.psl checked by MMaldotti
+
+rseqc.HouseKeepingGenes.GRCh38.bed.gz:
+	wget -O $@ https://sourceforge.net/projects/rseqc/files/BED/Human_Homo_sapiens/hg38.HouseKeepingGenes.bed.gz/download
+rseqc.HouseKeepingGenes.GRCm38.bed.gz:
+	wget -O $@ https://sourceforge.net/projects/rseqc/files/BED/Mouse_Mus_musculus/mm10.HouseKeepingGenes.bed.gz/download
+
