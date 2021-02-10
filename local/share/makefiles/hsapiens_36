@@ -1,0 +1,13 @@
+SPECIES=human
+SPECIES2=hsapiens
+SPECIES_1L=h
+SPECIES_RSEQC=Human_Homo_sapiens/hg38
+UCSC_VERSION=hg38
+#ftp://ftp.sanger.ac.uk/pub/gencode/Gencode_human/release_29/gencode.v25.annotation.gtf.gz
+
+.DOC: %.genome.fa.gz
+	GRCh38.p4.genome.fa.gz
+	GRCh38.primary_assembly.genome.fa.gz
+
+entrez.gene_info.gz: 
+	wget -O $@ https://ftp.ncbi.nih.gov/gene/DATA/GENE_INFO/Mammalia/Homo_sapiens.gene_info.gz: entrez.gene_info.gz
