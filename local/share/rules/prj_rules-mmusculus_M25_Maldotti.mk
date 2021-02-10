@@ -1,6 +1,5 @@
-lncSmad7.psl: /sto1/epigen/Maldotti_lncSMAD7/lncSMAD7_target/local/share/data/mouse_lncRNASmad7.fa
-	manually downloaded from ucsc blat on mm10 starting from lncsmad7_full
-	UPDATE: lncSmad7-check.psl checked by MMaldotti
+lncSmad7.psl: $(PRJ_ROOT)/local/share/data/lncSmad7.psl
+	cp $< $@
 
 lncSmad7.bed: lncSmad7.psl
 	pslToBed $< $@

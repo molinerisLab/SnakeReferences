@@ -8,7 +8,7 @@ SLIDING_WINDOW_W?=100000
 SLIDING_WINDOW_STEP?=50
 
 STAR_VERSION?=$(shell STAR --version)
-VERSION := $(shell basename `pwd`)
+VERSION ?= $(shell basename `pwd`)
 FTP_PREFIX=ftp://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_$(SPECIES)/release_$(VERSION)
 MARTSERVICE_URL:=http://$(ENSEMBL_ARCHIVE).ensembl.org/biomart/martservice
 CORES?=32
@@ -271,6 +271,8 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 
 %.tss.bed: %.gtf
 	python3 ../../../local/src/gtf2tss.py $< transcript > $@
+%.tss.avg.bed: basic.annotation.tss.bed
+	bawk '{print $$1";"$$4";"$$5";"$$6,$$2}' $< | bsort -k1,1 | stat_base -g -a | perl -pe 's/\.\d$$//' | tr ";" "\t" | bawk '{print $$1,$$5,$$5+1,$$2,$$3,$$4}' > $@
 
 %.biotype: % primary_assembly.annotation.ensg2gene_symbol2biotype.map
 	cat $< | translate -f 2 -d -a -r  $^2 4 | bawk '{print $$1~4,$$8}' > $@
