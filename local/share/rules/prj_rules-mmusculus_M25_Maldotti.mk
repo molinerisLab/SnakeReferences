@@ -29,3 +29,9 @@ basic.annotation.gtf.gz: ../M25/basic.annotation.gtf.gz lncSmad7.gtf
 	gzip -c $*.annotation.gtf > $@
 	rm $*.annotation.gtf
 
+%.genes.bed: %.gtf
+	awk 'BEGIN{OFS="\t"};$$3=="gene"{gsub("\"|;","");print $$1,$$4,$$5,$$10"_"$$14,$$6,$$7}' $< > $@
+
+primary_assembly.annotation.igv.gtf: primary_assembly.annotation.gtf
+	awk '($$0 !~ "^#" && $$3 !~ "gene" )' $< | sort -k1,1 -k4,4n > $@
+	conda activate igv;igvtools index $@

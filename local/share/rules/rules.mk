@@ -1,6 +1,6 @@
 SPECIES?=human
 SPECIES2?=hsapiens
-SPECIES_1L?=h
+GENOME_VERSION?=GRCh38
 UCSC_VERSION?=hg38
 ENSEMBL_ARCHIVE?=aug2020
 
@@ -13,7 +13,7 @@ FTP_PREFIX=ftp://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_$(SPECIES)/release_
 MARTSERVICE_URL:=http://$(ENSEMBL_ARCHIVE).ensembl.org/biomart/martservice
 CORES?=32
 
-ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.gtf.gz polyAs.gtf.gz long_noncoding_RNAs.gtf.gz chr_patch_hapl_scaff.basic.annotation.gtf.gz basic.annotation.gtf.gz primary_assembly.annotation.gtf.gz chr_patch_hapl_scaff.annotation.gtf.gz annotation.gtf.gz GRC$(SPECIES_1L)38.primary_assembly.star_index/$(STAR_VERSION)/SA primary_assembly.annotation.rRNA_complete.bed
+ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.gtf.gz polyAs.gtf.gz long_noncoding_RNAs.gtf.gz chr_patch_hapl_scaff.basic.annotation.gtf.gz basic.annotation.gtf.gz primary_assembly.annotation.gtf.gz chr_patch_hapl_scaff.annotation.gtf.gz annotation.gtf.gz $(GENOME_VERSION).primary_assembly.star_index/$(STAR_VERSION)/SA primary_assembly.annotation.rRNA_complete.bed
 
 
 # If you don't agree we should preserve the original .gz, remove the .PRECIOUS line
@@ -125,7 +125,7 @@ bowtie1_index/%.1.ebwt: %.clean_id.fa
 	mkdir -p $$(dirname $@);
 	STAR --runThreadN $(CORES) --runMode genomeGenerate --genomeDir $$(dirname $@) --genomeFastaFiles $< --sjdbGTFfile $^2 --sjdbOverhang 100 
 
-star.primary-assembly_GTF_FA.done: GRC$(SPECIES_1L)38.primary_assembly.star_index/$(STAR_VERSION)/SA
+star.primary-assembly_GTF_FA.done: $(GENOME_VERSION).primary_assembly.star_index/$(STAR_VERSION)/SA
 	touch $@
 
 %.appris_principal.gtf: %.gtf
@@ -228,8 +228,8 @@ repeat_rmsk.ribosomal.bed: repeat_rmsk.txt.gz
 basic.annotation.gene_positions: basic.annotation.gtf.gz
 	bawk '$$0!~/^#/ && $$3=="gene"' $< | gtf2tab gene_name | bawk '{print $$1,$$4,$$5,$$9}' > $@
 
-rseqc.HouseKeepingGenes.bed.gz:
-	wget -O $@ https://sourceforge.net/projects/rseqc/files/BED/$(SPECIES_RSEQC).HouseKeepingGenes.bed.gz/download
+rseqc.HouseKeepingGenes.bed.gz: $(PRJ_ROOT)/local/share/data/rseqc.HouseKeepingGenes.$(GENOME_VERSION).bed.gz
+	cp $< $@
 
 primary_assembly.annotation.exon.tab: primary_assembly.annotation.gtf
 	grep -v '#' $< | awk '($$3=="exon"){print}' | gtf2tab exon gene_id transcript_id gene_type gene_name transcript_type transcript_name exon_number exon_id level transcript_support_level tag havana_gene havana_transcript > $@
