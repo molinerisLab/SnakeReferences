@@ -1,5 +1,6 @@
 SPECIES=mouse
 SPECIES2=mmusculus
+SPECIES_HOMOLOG=hsapiens
 SPECIES_1L=m
 SPECIES_RSEQC=Mouse_Mus_musculus/mm10
 UCSC_VERSION?=mm10

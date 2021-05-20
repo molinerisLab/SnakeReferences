@@ -9,8 +9,8 @@ SLIDING_WINDOW_STEP?=50
 
 STAR_VERSION?=$(shell STAR --version)
 VERSION ?= $(shell basename `pwd`)
-FTP_PREFIX=ftp://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_$(SPECIES)/release_$(VERSION)
-MARTSERVICE_URL:=http://$(ENSEMBL_ARCHIVE).ensembl.org/biomart/martservice
+FTP_PREFIX=http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_$(SPECIES)/release_$(VERSION)
+MARTSERVICE_URL:=http://$(ENSEMBL_ARCHIVE).archive.ensembl.org/biomart/martservice
 CORES?=32
 
 ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.gtf.gz polyAs.gtf.gz long_noncoding_RNAs.gtf.gz chr_patch_hapl_scaff.basic.annotation.gtf.gz basic.annotation.gtf.gz primary_assembly.annotation.gtf.gz chr_patch_hapl_scaff.annotation.gtf.gz annotation.gtf.gz $(GENOME_VERSION).primary_assembly.star_index/$(STAR_VERSION)/SA primary_assembly.annotation.rRNA_complete.bed
@@ -302,54 +302,32 @@ chrom.info:
 #	homology
 #
 
-mmusculus.ensembl_mart.homolog.gz:
-	sed 's/__SPECIES__/hsapiens/g; s/__HOMOLOG_SPECIES__/mmusculus/g' < $(PRJ_ROOT)/local/src/ensembl_mart_hortologous.xml > $@.tmp
-	wget -q -O - --post-file $@.tmp $(MARTSERVICE_URL) | gzip > $@
-	rm $@.tmp
-
-.META: *.mart.homolog.gz *.mart.homolog.one2one_through_gene_name.gz *.mart.homolog.one2one_through_gene_name.missing_with_description.gz
-	1	ensembl_gene                 
-	2	homolog_gene
-	3	orthology_type              
-	4	subtype                      
-	5	orthology_confidence         
-	6	perc_id                      
-	7	canonical_transcript_protein 
-	8	ensembl_peptide              
-	9	chromosome                 
-	10	chrom_start                  
-	11	chrom_end                    
-	12	perc_id_r1                   
-	13	gene_name
-	14	homolog_gene_name
-
-%.mart.homolog.one2one_through_gene_name.gz: %.mart.homolog.gz gene-name.map.gz ../../%/$(VERSION)/gene-name.map.gz
-	(\
-		bawk '$$homolog_gene && $$orthology_type=="ortholog_one2one"' $<;\
-		bawk '$$homolog_gene && $$orthology_type!="ortholog_one2one"' $<\
-		| translate -a <(zcat $^2) 1 \
-		| translate -a -k <(	bawk '{print $$2,$$1}' $^3 \
-					| collapsesets 2 | grep -v ';'\            *take only names associated to only one homolog_gene*
-					| bawk '{print $$2,$$1}'\
-			 	  ) 3 \
-		| bawk 'BEGIN{IGNORECASE = 1} $$2==$$4 {print $$1,$$3,$$5"_uniq_through_gene_name",$$6~14}' \
-	) \
-	| translate -a -r <(zcat $^2) 1 \
-	| translate -a -r <(zcat $^3) 2 \
+ensembl_mart.$(SPECIES_HOMOLOG).homolog.gz:
+	wget -O - 'http://feb2021.archive.ensembl.org/biomart/martservice?query=$(shell sed 's/__SPECIES__/$(SPECIES2)/g; s/__SPECIES_HOMOLOG__/$(SPECIES_HOMOLOG)/g;' < $(PRJ_ROOT)/local/src/ensembl_mart_hortologous2.xml | tr -d "\n")' \
 	| gzip > $@
 
+.META: ensembl_mart.*.homolog.gz ensembl_mart.*.homolog.one2one_through_gene_name.gz
+	1	ensembl_gene_id
+	2	external_gene_name
+	3	homolog_ensembl_gene
+	4	homolog_associated_gene_name
+	5	homolog_orthology_type
+	6	homolog_orthology_confidence
+	7	homolog_perc_id
+	8	homolog_perc_id_r1
+	9	homolog_subtype
+	10	homolog_wga_coverage
+	11	homolog_goc_score
 
-%.mart.homolog.one2one_through_gene_name.missing_with_description.pre.gz: %.mart.homolog.gz gene-readable.map.gz ../../%/$(VERSION)/gene-readable.map.gz 
-	bawk '!$$homolog_gene' $<\
-	| translate -k -a <(bawk '$$description {print $$gene_id,$$gene_name,$$description}' $^2 | perl -pe 's/\s+\[.*//' | sort | uniq \
-				| translate -a -f 3 -d -k  <(bawk '{print $$gene_id,$$gene_name,$$description}' $^3 | perl -pe 's/\s+\[.*//' | sort | uniq) 3 \
-		) 1 \
-	| grep -v ';' \         *take only description associated to only one gene*
-	| gzip > $@
+ensembl_mart.%.homolog.one2one_through_gene_name.gz: ensembl_mart.%.homolog.gz
+	bawk 'BEGIN{IGNORECASE = 1} $$homolog_orthology_type=="ortholog_one2one" || $$external_gene_name==$$homolog_associated_gene_name' $< \
+	| find_best 2 6 | gzip > $@
 
-%.mart.homolog.one2one_through_gene_name.missing_with_description.gz: %.mart.homolog.one2one_through_gene_name.gz %.mart.homolog.one2one_through_gene_name.missing_with_description.pre.gz
-	(zcat $<;\
-	 bawk '{print $$1,$$4,"ortholog_through_description","NA","NA","NA","NA","NA","NA","NA","NA","NA",$$2,$$5}' $^2;\
-	) | gzip > $@
+ensembl_mart.hsapiens.homolog.one2one_through_gene_name.gencode_name.gz: ensembl_mart.hsapiens.homolog.one2one_through_gene_name.gz basic.annotation.ensg2gene_symbol2biotype.map
+	zcat $< | translate -a -v -e NA <(bawk '{print $$gene_id,$$gene_name}' $^2 | perl -pe 's/\.\d+\t/\t/') 1 | gzip > $@
 
+gap.txt.gz:
+	wget -O $@ https://hgdownload.cse.ucsc.edu/goldenPath/$(UCSC_VERSION)/database/gap.txt.gz
+gap.bed: gap.txt.gz
+	zcat $< | cut -f 2-4,8 > $@
 
