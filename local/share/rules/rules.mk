@@ -31,6 +31,11 @@ ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.
 %.nochr.bed: %.bed
 	sed -e 's/chr//g' $< > $@
 
+EntrezGene.map.gz:
+	wget -O $@ $(FTP_PREFIX)/gencode.$(VERSION).metadata.EntrezGene.gz
+RefSeq.map.gz:
+	wget -O $@ $(FTP_PREFIX)/gencode.$(VERSION).metadata.RefSeq.gz
+
 tRNAs.gtf.gz 2wayconspseudos.gtf.gz polyAs.gtf.gz long_noncoding_RNAs.gtf.gz chr_patch_hapl_scaff.basic.annotation.gtf.gz basic.annotation.gtf.gz primary_assembly.annotation.gtf.gz chr_patch_hapl_scaff.annotation.gtf.gz annotation.gtf.gz: %.gtf.gz:
 	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).$@
 tRNAs.gff3.gz 2wayconspseudos.gff3.gz polyAs.gff3.gz long_noncoding_RNAs.gff3.gz chr_patch_hapl_scaff.basic.annotation.gff3.gz basic.annotation.gff3.gz primary_assembly.annotation.gff3.gz chr_patch_hapl_scaff.annotation.gff3.gz annotation.gff3.gz: %.gff3.gz:
@@ -51,7 +56,9 @@ gencode.v$(VERSION)lift37.basic.annotation.gtf.gz:
 #transcripts.fa.gz pc_transcripts.fa.gz pc_translations.fa.gz lncRNA_transcripts.fa.gz: %.fa.gz:
 #	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).$@
 %.transcripts.fa.gz:
-	curl -OJ "ftp://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_$(SPECIES)/release_$(VERSION)/$*.transcripts.fa.gz"
+	wget -O $@ $(FTP_PREFIX)/gencode.$(VERSION).$*.fa.gz
+%.transcripts.longest.fa.gz: %.transcripts.fa.gz
+	zcat $< | fasta2oneline | tr "|" "\t" | sed 's/\t\t/\t/' | find_best 6 7 | bawk '{print ">"$$6; print $$8}' | fold -w 60 | gzip > $@
 	
 %.genome.fa.gz:
 	wget -O $@ -c "$(FTP_PREFIX)/$@"
@@ -296,7 +303,6 @@ chrom.info:
 %.genome.windows.fa.gz: chrom.info %.genome.fa
 	bedtools makewindows -g $< -w $(SLIDING_WINDOW_W) -s $$(bawk 'BEGIN{print $(SLIDING_WINDOW_W)-$(SLIDING_WINDOW_STEP)}') | bedtools getfasta -fi $^2 -bed - | gzip > $@
 
-
 #########################################
 #
 #	homology
@@ -331,3 +337,5 @@ gap.txt.gz:
 gap.bed: gap.txt.gz
 	zcat $< | cut -f 2-4,8 > $@
 
+primary_assembly.annotation.tss.1500_500.bed: primary_assembly.annotation.tss.bed chrom.info
+	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
