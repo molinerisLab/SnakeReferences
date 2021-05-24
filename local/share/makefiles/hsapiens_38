@@ -1,0 +1,19 @@
+SPECIES=human
+SPECIES2=hsapiens
+SPECIES_1L=h
+SPECIES_RSEQC=Human_Homo_sapiens/hg38
+UCSC_VERSION=hg38
+ENSEMBL_ARCHIVE=feb2021
+#ftp://ftp.sanger.ac.uk/pub/gencode/Gencode_human/release_29/gencode.v25.annotation.gtf.gz
+
+cores=10
+
+.DOC: %.genome.fa.gz
+	GRCh38.p4.genome.fa.gz
+	GRCh38.primary_assembly.genome.fa.gz
+
+entrez.gene_info.gz: 
+	wget -O $@ http://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Mammalia/Homo_sapiens.gene_info.gz
+
+refseq.gtf.gz:
+	wget -O $@ http://ftp.ncbi.nlm.nih.gov/refseq/H_sapiens/annotation/GRCh38_latest/refseq_identifiers/GRCh38_latest_genomic.gtf.gz
