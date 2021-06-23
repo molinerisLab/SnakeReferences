@@ -32,7 +32,7 @@ ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.
 	sed -e 's/chr//g' $< > $@
 
 EntrezGene.map.gz:
-	wget -O $@ $(FTP_PREFIX)/gencode.$(VERSION).metadata.EntrezGene.gz
+	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).metadata.EntrezGene.gz
 RefSeq.map.gz:
 	wget -O $@ $(FTP_PREFIX)/gencode.$(VERSION).metadata.RefSeq.gz
 
@@ -66,6 +66,8 @@ gencode.v$(VERSION)lift37.basic.annotation.gtf.gz:
 %.genome.fold.fa.gz: %.genome.fa.gz
 	zcat $< | fold -w 80 | gzip > $@
 
+%.fa: %.fa.gz
+	zcat $< > $@
 
 #customed in makefile:
 #.DOC: %.genome.fa.gz
@@ -292,7 +294,7 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 	2	gene_name	DDX11L1-202
 
 %.exon.bed: %.gtf
-	bawk '$$3=="exon"' $< | gff2tab gene_name transcript_type | bawk '{print $$1,$$4,$$5,$$9,"0",$$7,$$10}' | bsort | uniq | bedtools sort > $@
+	bawk '$$3=="exon"' $< | gff2tab gene_name transcript_type | bawk '{print $$1,$$4-1,$$5,$$9,"0",$$7,$$10}' | bsort | uniq | bedtools sort > $@
 %.merged.bed: %.bed
 	bedtools merge -i $< > $@
 
