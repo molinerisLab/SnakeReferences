@@ -33,6 +33,8 @@ ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.
 
 EntrezGene.map.gz:
 	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).metadata.EntrezGene.gz
+EntrezGene.ensg.map.gz: EntrezGene.map.gz chr_patch_hapl_scaff.annotation.ensg2enst.map
+	zcat $< | translate -a -f 2 $^2 1 | gzip > $@
 RefSeq.map.gz:
 	wget -O $@ $(FTP_PREFIX)/gencode.$(VERSION).metadata.RefSeq.gz
 
@@ -53,12 +55,13 @@ gencode.v$(VERSION)lift37.basic.annotation.gtf.gz:
 %.ERCC.gtf.gz: %.gtf.gz $(TASK_ROOT)/local/share/data/ERCC.gtf
 	(cat $^2; zgrep -v '^#' $<) | gzip > $@
 
-#transcripts.fa.gz pc_transcripts.fa.gz pc_translations.fa.gz lncRNA_transcripts.fa.gz: %.fa.gz:
-#	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).$@
-%.transcripts.fa.gz:
-	wget -O $@ $(FTP_PREFIX)/gencode.$(VERSION).$*.fa.gz
-%.transcripts.longest.fa.gz: %.transcripts.fa.gz
-	zcat $< | fasta2oneline | tr "|" "\t" | sed 's/\t\t/\t/' | find_best 6 7 | bawk '{print ">"$$6; print $$8}' | fold -w 60 | gzip > $@
+#%.transcripts.fa.gz:
+#	wget -O $@ $(FTP_PREFIX)/gencode.$(VERSION).$*.fa.gz
+transcripts.fa.gz pc_transcripts.fa.gz pc_translations.fa.gz lncRNA_transcripts.fa.gz: %.fa.gz:
+	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).$@
+#transcripts.longest.fa.gz
+%.longest.fa.gz: %.fa.gz
+	zcat $< | fasta2oneline | tr "|" "\t" | sed 's/\t\t/\t/' | find_best 6 7 | awk -F"\t" '{print ">"$$1 "\t" $$6; print $$NF}' | fold -w 60 | gzip > $@
 	
 %.genome.fa.gz:
 	wget -O $@ -c "$(FTP_PREFIX)/$@"
@@ -114,6 +117,8 @@ primary_assembly.annotation.ensg2gene_symbol2biotype.map basic.annotation.ensg2g
 
 primary_assembly.annotation.enst2transcript_name2biotype.map basic.annotation.enst2transcript_name2biotype.map: %.annotation.enst2transcript_name2biotype.map: %.annotation.gtf
 	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id transcript_type transcript_name | sed -e 's/transcript_[a-z]\+\s//g' | tr -d "\"" | bawk '{print $$1,$$3,$$2}' > $@
+%.annotation.ensg2enst.map: %.annotation.gtf
+	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id gene_id | sed -e 's/transcript_id\+\s//g; s/gene_id\+\s//g; s/"//g' > $@
 
 basic.annotation.ensg2gene_symbol2biotype.mt.map: primary_assembly.annotation.mt basic.annotation.ensg2gene_symbol2biotype.map
 	translate -a -v -e NA -r <(cut -f 2- $<) 2 < $^2 | bawk '{if($$4!="NA"){$$3=$$4} print $$1,$$2,$$3}' > $@
@@ -153,6 +158,8 @@ bwa/GRCm38.primary_assembly.genome.fa.sa: GRCm38.primary_assembly.genome.fa
 
 %.annotation.rRNA.bed: %.annotation.gtf
 	perl -lne 'print if m/gene_type "rRNA"/ or m/gene_type "Mt_rRNA"/ or m/gene_type "Mt_tRNA"/' $< | gtf2bed_Aronesty - > $@
+%.annotation.gtf.rRNA_genes: %.annotation.gtf.gz
+	zcat $< | perl -lne 'if(m/gene_type "rRNA"/ or m/gene_type "Mt_rRNA"/ or m/gene_type "Mt_tRNA"/){ m/gene_id "(ENSG\d+)/; print $$1 }' | sort -u > $@
 
 ############################
 #
@@ -160,6 +167,7 @@ bwa/GRCm38.primary_assembly.genome.fa.sa: GRCm38.primary_assembly.genome.fa
 #
 
 #for entrez.gene_info.gz see makefile
+# wget -O Mus_musculus.gene_info.gz http://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Mammalia/Mus_musculus.gene_info.gz
 
 entrez.gene_info.ensg.map: entrez.gene_info.gz
 	bawk '{print $$GeneID,$$Symbol,$$dbXrefs}' $< | perl -lane 'BEGIN{$$,="\t"} while($$F[2]=~m/Ensembl:(ENSG\d+)/g){print $$F[0],$$F[1],$$1}' > $@
@@ -294,9 +302,18 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 	2	gene_name	DDX11L1-202
 
 %.exon.bed: %.gtf
-	bawk '$$3=="exon"' $< | gff2tab gene_name transcript_type | bawk '{print $$1,$$4-1,$$5,$$9,"0",$$7,$$10}' | bsort | uniq | bedtools sort > $@
+	bawk '$$3=="exon"' $< \
+	| gff2tab transcript_id transcript_type gene_name\
+	 | bawk '{print $$1,$$4-1,$$5,$$9,"0",$$7,$$10,$$11}' | bsort | uniq | bedtools sort > $@
 %.merged.bed: %.bed
 	bedtools merge -i $< > $@
+%.exon.longest_transcript.bed: transcripts.longest.fa.gz %.exon.bed
+	filter_1col 4 <(zgrep '^>' $< | sed 's/^>//' | cut -f 1) < $^2 > $@
+basic.annotation.exon.longest_transcript.db: basic.annotation.exon.longest_transcript.bed
+	rm -f $@
+	conda activate /sto1/ref/miniconda2/envs/bit_rnaseq_2.8/envs/sqlite;\
+	sqlite3 $@ <<<'create table exons (chr text, b int, e int, transcript_id text, score int, strand text, transcript_type text, gene_name text);'
+	@echo -e "\n\n\n\tDO BY HAND\nsqlite3 $@\nsqlite> .separator "\""\t"\""\nsqlite>.import $< exons\n"
 
 chrom.info:
 	mysql --user=genome --host=genome-mysql.cse.ucsc.edu -A -e \
