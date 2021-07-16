@@ -173,7 +173,7 @@ entrez.gene_info.ensg.map: entrez.gene_info.gz
 	bawk '{print $$GeneID,$$Symbol,$$dbXrefs}' $< | perl -lane 'BEGIN{$$,="\t"} while($$F[2]=~m/Ensembl:(ENSG\d+)/g){print $$F[0],$$F[1],$$1}' > $@
 
 %.annotation.ensg2gene_symbol2entrez2biotype.map: %.annotation.ensg2gene_symbol2biotype.map entrez.gene_info.ensg.map
-	perl -lane 'BEGIN{$$,="\t"} $$F[0]=~s/\.\d+//; print @F' $< | translate -a -v -e NA -f 3 -d -j $^2 1 > $^3
+	perl -lane 'BEGIN{$$,="\t"} $$F[0]=~s/\.\d+//; print @F' $< | translate -a -v -e NA -f 3 -d -j $^2 1 > $@
 
 .META: *.annotation.ensg2gene_symbol2entrez2biotype.map
 	1	ensg		ENSG00000223972
@@ -358,3 +358,6 @@ gap.bed: gap.txt.gz
 
 primary_assembly.annotation.tss.1500_500.bed: primary_assembly.annotation.tss.bed chrom.info
 	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
+
+cpgIslandtxt.gz:
+	wget -O $@ https://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_VERSION)/database/cpgIslandExt.txt.gz
