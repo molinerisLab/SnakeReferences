@@ -170,7 +170,7 @@ bwa/GRCm38.primary_assembly.genome.fa.sa: GRCm38.primary_assembly.genome.fa
 # wget -O Mus_musculus.gene_info.gz http://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Mammalia/Mus_musculus.gene_info.gz
 
 entrez.gene_info.ensg.map: entrez.gene_info.gz
-	bawk '{print $$GeneID,$$Symbol,$$dbXrefs}' $< | perl -lane 'BEGIN{$$,="\t"} while($$F[2]=~m/Ensembl:(ENSG\d+)/g){print $$F[0],$$F[1],$$1}' > $@
+	bawk '{print $$GeneID,$$Symbol,$$dbXrefs}' $< | perl -lane 'BEGIN{$$,="\t"} while($$F[2]=~m/Ensembl:(ENSMUSG\d+)/g){print $$F[0],$$F[1],$$1}' > $@
 
 %.annotation.ensg2gene_symbol2entrez2biotype.map: %.annotation.ensg2gene_symbol2biotype.map entrez.gene_info.ensg.map
 	perl -lane 'BEGIN{$$,="\t"} $$F[0]=~s/\.\d+//; print @F' $< | translate -a -v -e NA -f 3 -d -j $^2 1 > $@
