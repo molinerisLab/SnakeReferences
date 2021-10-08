@@ -1,0 +1,15 @@
+SPECIES=mouse
+SPECIES2=mmusculus
+SPECIES_HOMOLOG=hsapiens
+SPECIES_1L=m
+SPECIES_RSEQC=Mouse_Mus_musculus/mm10
+UCSC_VERSION?=mm10
+CORES=64
+VERSION:=M25 
+
+
+Mus_musculus.gene_info.gz: 
+	wget -O $@ http://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Mammalia/Mus_musculus.gene_info.gz
+
+entrez.gene_info.gz: Mus_musculus.gene_info.gz
+	ln -sf $< $@
