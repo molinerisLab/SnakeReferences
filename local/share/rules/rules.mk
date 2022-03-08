@@ -46,7 +46,7 @@ tRNAs.gff3.gz 2wayconspseudos.gff3.gz polyAs.gff3.gz long_noncoding_RNAs.gff3.gz
 gencode.v$(VERSION)lift37.basic.annotation.gtf.gz:
 	wget -O $@ $(FTP_PREFIX)/GRCh37_mapping/$@
 
-%.transcritp_len: %.gtf.gz
+%.transcript_len: %.gtf.gz
 	bawk '$$0!~/^#/ && $$3=="exon"' $< | gtf2tab transcript_id | bawk '{print $$9,$$5-$$4}' | bsort -k1,1 -S10% | stat_base -g -t > $@
 
 %.ERCC.genome.fa: ../../../../local/share/data/ERCC.fa %.genome.fa
@@ -319,6 +319,9 @@ chrom.info:
 	mysql --user=genome --host=genome-mysql.cse.ucsc.edu -A -e \
         "select chrom, size from $(UCSC_VERSION).chromInfo"  > $@
 
+chrom.info.no_alt: chrom.info
+	grep -v "_" $< > $@
+
 %.genome.windows.fa.gz: chrom.info %.genome.fa
 	bedtools makewindows -g $< -w $(SLIDING_WINDOW_W) -s $$(bawk 'BEGIN{print $(SLIDING_WINDOW_W)-$(SLIDING_WINDOW_STEP)}') | bedtools getfasta -fi $^2 -bed - | gzip > $@
 
@@ -356,8 +359,48 @@ gap.txt.gz:
 gap.bed: gap.txt.gz
 	zcat $< | cut -f 2-4,8 > $@
 
-primary_assembly.annotation.tss.1500_500.bed: primary_assembly.annotation.tss.bed chrom.info
+primary_assembly.annotation.tss.1500_500.bed: primary_assembly.annotation.tss.bed chrom.info.alt
 	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
 
 cpgIslandtxt.gz:
 	wget -O $@ https://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_VERSION)/database/cpgIslandExt.txt.gz
+
+hg19ToHg38.over.chain.gz:
+	wget -O $@ https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/$@
+
+hg18ToHg38.over.chain.gz:
+	wget -O $@ https://hgdownload.soe.ucsc.edu/goldenPath/hg18/liftOver/hg18ToHg38.over.chain.gz 
+
+
+encode_blacklisted_regions.mm10.bed:
+	curl -OJ https://encode-public.s3.amazonaws.com/2016/10/16/4210cb5e-8d51-4766-8659-268953630e39/ENCFF547MET.bed.gz
+	gzip -d ENCFF547MET.bed.gz
+	ln -s ENCFF547MET.bed $@
+
+encode_blacklisted_regions.hg38.bed:
+	curl -OJ https://encode-public.s3.amazonaws.com/2020/05/05/bc5dcc02-eafb-4471-aba0-4ebc7ee8c3e6/ENCFF356LFX.bed.gz
+	gzip -d ENCFF356LFX.bed.gz
+	ln -s ENCFF356LFX.bed $@
+
+mm9-blacklist.bed.gz:
+	curl -OJ https://raw.githubusercontent.com/Boyle-Lab/Blacklist/master/lists/Blacklist_v1/mm9-blacklist.bed.gz
+
+mm10-blacklist.v2.bed.gz:
+	curl -OJ https://raw.githubusercontent.com/Boyle-Lab/Blacklist/master/lists/mm10-blacklist.v2.bed.gz
+
+hg38.shuffle_blacklist.bed: gap.bed encode_blacklisted_regions.hg38.bed
+	cut -f -3 $^ | bedtools sort | bedtools merge > $@ 
+
+retained_intron_genes: basic.annotation.gtf
+	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns gene_id transcript_type | sed -e 's/gene_[a-z]\+\s//g; s/transcript_[a-z]\+\s//g' | tr -d "\"" | collapsesets 2 | bawk '$$2=="retained_intron"' > $@
+
+.DOC: retained_intron_genes
+	genes that have all transcripts marked as retained_intron
+
+basic.annotation.ensg2gene_symbol2biotype.retained_intron.map: retained_intron_genes basic.annotation.ensg2gene_symbol2biotype.map
+	translate -a -r -v -e "no_retained_intron" $< 1 < $^2 | bawk '{if($$4=="retained_intron")$$3="retained_intron"; print $$1~3}' > $@
+
+#chrom.info.alt: chrom.info
+#	perl -lne 'print; print if s/chr\w_([^_\s]+)\w*/\1\t/' $< > $@
+chrom.info.alt: chrom.info
+	perl -lne 'print; print if s/chr[^_]+_([^_\s]+)v(\d+)\w*/\1.\2/' $< > $@
