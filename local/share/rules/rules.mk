@@ -388,7 +388,7 @@ mm9-blacklist.bed.gz:
 mm10-blacklist.v2.bed.gz:
 	curl -OJ https://raw.githubusercontent.com/Boyle-Lab/Blacklist/master/lists/mm10-blacklist.v2.bed.gz
 
-hg38.shuffle_blacklist.bed: gap.bed encode_blacklisted_regions.hg38.bed
+%.shuffle_blacklist.bed: gap.bed encode_blacklisted_regions.%.bed
 	cut -f -3 $^ | bedtools sort | bedtools merge > $@ 
 
 retained_intron_genes: basic.annotation.gtf
