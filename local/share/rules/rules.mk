@@ -371,6 +371,8 @@ hg19ToHg38.over.chain.gz:
 hg18ToHg38.over.chain.gz:
 	wget -O $@ https://hgdownload.soe.ucsc.edu/goldenPath/hg18/liftOver/hg18ToHg38.over.chain.gz 
 
+mm9ToMm10.over.chain.gz:
+	wget -O $@ 'https://hgdownload.soe.ucsc.edu/goldenPath/mm9/liftOver/$@'
 
 encode_blacklisted_regions.mm10.bed:
 	curl -OJ https://encode-public.s3.amazonaws.com/2016/10/16/4210cb5e-8d51-4766-8659-268953630e39/ENCFF547MET.bed.gz
@@ -404,3 +406,27 @@ basic.annotation.ensg2gene_symbol2biotype.retained_intron.map: retained_intron_g
 #	perl -lne 'print; print if s/chr\w_([^_\s]+)\w*/\1\t/' $< > $@
 chrom.info.alt: chrom.info
 	perl -lne 'print; print if s/chr[^_]+_([^_\s]+)v(\d+)\w*/\1.\2/' $< > $@
+annotation.ensg2gene_symbol2biotype.map2: annotation.ensg2gene_symbol2biotype.map
+	bawk '{split($$1,a,"."); print a[1],$$2,$$3}' $< > $^2
+$<: Refseq2Gene.txt
+	mysql --user=genome -N --host=genome-mysql.cse.ucsc.edu -A -D mm9 -e "select name,name2 from refGene" > $@
+annotation.ensg2gene_symbol2biotype.map2.RefSeq: annotation.ensg2gene_symbol2biotype.map2 Refseq2Gene.txt
+	cat $< | translate -a -d -j -v -e "." -f 2 <(cat $^2) 2 > $^3
+annotation.exon.refseq: annotation.exon.bed annotation.ensg2gene_symbol2biotype.map2.RefSeq
+	cat $< | translate -a -d -j -v -e "." -f 2 <(cut -f 1,2,3 $^2) 8 > $^3
+
+
+# --------------------- #
+#  Salmon transcriptome #
+# --------------------- #
+%.decoys.txt: %.primary_assembly.genome.fa.gz
+	grep "^>" <(gunzip -c $<) | cut -d " " -f 1 > $@; \
+	sed -i.bak -e 's/>//g' $@	
+%.gentrome.fa.gz: transcripts.fa.gz %.primary_assembly.genome.fa.gz
+	cat $< $^2 > $@
+%_salmon_index/pos.bin: %.gentrome.fa.gz %.decoys.txt
+	conda activate salmon; \
+	salmon index -t $< -d $^2 -p $(CORES) -i `dirname $@` --gencode
+
+salmon_index_no_decoy/pos.bin: transcripts.fa.gz
+	salmon index -p $(CORES) -t $< -i $@
