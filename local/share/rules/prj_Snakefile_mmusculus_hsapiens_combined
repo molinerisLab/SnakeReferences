@@ -1,6 +1,8 @@
+configfile: "config.yaml"
+
 rule relabel_hsapiens_genome:
 	input:
-		PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/"+config["GENOME_HSAPIENS_VERSION"]+".primary_assembly.genome.fa"
+		BIT_PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/"+config["GENOME_HSAPIENS_VERSION"]+".primary_assembly.genome.fa"
 	output:
 		temp("relabeled_hsapiens_genome.fa")
 	shell:"""
@@ -9,7 +11,7 @@ rule relabel_hsapiens_genome:
 
 rule relabeled_mmusculus_genome:
 	input:
-		PRJ_ROOT+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/"+config["GENOME_MMUSCULUS_VERSION"]+".primary_assembly.genome.fa"
+		BIT_PRJ_ROOT+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/"+config["GENOME_MMUSCULUS_VERSION"]+".primary_assembly.genome.fa"
 	output:
 		temp("relabeled_mmusculus_genome.fa")
 	shell:"""
@@ -28,8 +30,8 @@ rule combine_genome:
 
 rule combine_gtf:
 	input:
-		h=PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/{annotation}.gtf.gz",
-		m=PRJ_ROOT+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/{annotation}.gtf.gz"
+		h=BIT_PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/{annotation}.gtf.gz",
+		m=BIT_PRJ_ROOT+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/{annotation}.gtf.gz"
 	output:
 		"{annotation}.gtf"
 	shell:"""
@@ -41,8 +43,8 @@ rule combine_gtf:
 
 rule combine_HouseKeepingGenes:
 	input:
-		h=PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/rseqc.HouseKeepingGenes.bed.gz",
-		m=PRJ_ROOT+"/dataset/hsapiens/"+config["MMUSCULUS_VERSION"]+"/rseqc.HouseKeepingGenes.bed.gz"
+		h=BIT_PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/rseqc.HouseKeepingGenes.bed.gz",
+		m=BIT_PRJ_ROOT+"/dataset/hsapiens/"+config["MMUSCULUS_VERSION"]+"/rseqc.HouseKeepingGenes.bed.gz"
 	output:
 		"rseqc.HouseKeepingGenes.bed.gz"
 	shell:"""
@@ -52,8 +54,8 @@ rule combine_HouseKeepingGenes:
 
 rule combine_annotation_rRNA_complete:
 	input:
-		h=PRJ_ROOT+"/dataset/hsapiens/" +config["HSAPIENS_VERSION"]+"{annotation}.rRNA_complete.bed",
-		m=PRJ_ROOT+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"{annotation}.rRNA_complete.bed"
+		h=BIT_PRJ_ROOT+"/dataset/hsapiens/" +config["HSAPIENS_VERSION"]+"{annotation}.rRNA_complete.bed",
+		m=BIT_PRJ_ROOT+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"{annotation}.rRNA_complete.bed"
 	output:
 		"{annotation}.rRNA_complete.bed"
 	shell:"""
@@ -63,8 +65,8 @@ rule combine_annotation_rRNA_complete:
 
 rule combine_repat:
 	input:
-		h=PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/repeat_rmsk.bed.gz",
-		m=PRJ_ROOT+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/repeat_rmsk.bed.gz"
+		h=BIT_PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/repeat_rmsk.bed.gz",
+		m=BIT_PRJ_ROOT+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/repeat_rmsk.bed.gz"
 	output:
 		"repeat_rmsk.bed.gz"
 	shell:"""
