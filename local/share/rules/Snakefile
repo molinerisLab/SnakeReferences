@@ -5,6 +5,27 @@ GENOME_VERSION=config["GENOME_VERSION"]
 FTP_PREFIX="http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_"+SPECIES+"/release_"+VERSION+"/"
 UCSC_VERSION=config["UCSC_VERSION"]
 
+"""
+.META: {file}.txt.gz
+	1	bin
+	2	swScore
+	3	milliDiv
+	4	milliDel
+	5	milliIns
+	6	genoName
+	7	genoStart
+	8	genoEnd
+	9	genoLeft
+	10	strand
+	11	repName
+	12	repClass
+	13	repFamily
+	14	repStart
+	15	repEnd
+	16	repLeft
+	17	id
+
+"""
 
 rule all:
   input:
@@ -73,11 +94,33 @@ rule reseqc_HouseKeepingGenes:
 # %.annotation.rRNA_complete.bed: %.annotation.rRNA.bed repeat_rmsk.ribosomal.bed
 # 	bsort -k1,1 -k2,2n $^ >$@
 
-rule repeat_rms_txt_gz:
+rule repeat_rms_txt_gz: #This rule work
     output:
         VERSION+"/repeat_rmsk.txt.gz"
     shell:
         "wget -O {output} http://hgdownload.soe.ucsc.edu/goldenPath/"+UCSC_VERSION+"/database/rmsk.txt.gz"
+
+# """
+# .META: "VERSION+"/repeat_rmsk.txt.gz
+# 	1	bin
+# 	2	swScore
+# 	3	milliDiv
+# 	4	milliDel
+# 	5	milliIns
+# 	6	genoName
+# 	7	genoStart
+# 	8	genoEnd
+# 	9	genoLeft
+# 	10	strand
+# 	11	repName
+# 	12	repClass
+# 	13	repFamily
+# 	14	repStart
+# 	15	repEnd
+# 	16	repLeft
+# 	17	id
+#
+# """
 
 rule repeat_rmsk_ribosomal_bed:
     input:
@@ -85,16 +128,16 @@ rule repeat_rmsk_ribosomal_bed:
     output:
         VERSION+"/repeat_rmsk.ribosomal.bed"
     shell:"""
-        bawk '$13=="rRNA" {print $6,$7,$8,$11,$2,$10}' {input}  \
-	    | perl -lane 'if($F[0]=~m/_/){$chr=shift(@F); $chr=~m/chr[^_]+_([^_]+)_?/; $chr=$$1; $chr=~s/v(\d+)$/.\1/; $_=$chr."\t".join("\t",@F);} print ' \
-	    | bawk '{print $0,$2,$3,0,1,$3-$2",",0","}' > {output}                   * to bed12*
+        bawk '$13=="rRNA" {{print $6,$7,$8,$11,$2,$10}}' {input}  \
+	    | perl -lane 'if($F[0]=~m/_/){{$chr=shift(@F); $chr=~m/chr[^_]+_([^_]+)_?/; $chr=$$1; $chr=~s/v(\d+)$/.\1/; $_=$chr."\t".join("\t",@F);}} print ' \
+	    | bawk '{{print $0,$2,$3,0,1,$3-$2",",0","}}' > {output}                   * to bed12*
     """
 
-rule annotation_gtf_unzip:
+rule annotation_gtf_unzip: #This rule work
     input:
         VERSION+"/primary_assembly.annotation.gtf.gz"
     output:
-        VERSION+"/primary_assembly.annotation.gtf."
+        VERSION+"/primary_assembly.annotation.gtf"
     shell:
         "gunzip {input} > {output}"
 
@@ -132,5 +175,5 @@ rule repeat_rmsk_bed_gz:
     output:
         VERSION+"/repeat_rmsk.bed.gz"
     shell:"""
-        bawk '{print $genoName,$genoStart,$genoEnd,$repName ";" $repFamily ";" $repClass,$swScore,$strand}' {input}  |
+        bawk '{{print $genoName,$genoStart,$genoEnd,$repName ";" $repFamily ";" $repClass,$swScore,$strand}}' {input}  |
         gzip > {output} """
