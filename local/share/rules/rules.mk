@@ -419,9 +419,12 @@ annotation.exon.refseq: annotation.exon.bed annotation.ensg2gene_symbol2biotype.
 # --------------------- #
 #  Salmon transcriptome #
 # --------------------- #
+
+# https://combine-lab.github.io/alevin-tutorial/2019/selective-alignment/
+
 %.decoys.txt: %.primary_assembly.genome.fa.gz
-	grep "^>" <(gunzip -c $<) | cut -d " " -f 1 > $@; \
-	sed -i.bak -e 's/>//g' $@	
+	zcat $< | grep "^>" | cut -d " " -f 1 > $@; \
+	sed -i -e 's/>//g' $@
 %.gentrome.fa.gz: transcripts.fa.gz %.primary_assembly.genome.fa.gz
 	cat $< $^2 > $@
 %_salmon_index/pos.bin: %.gentrome.fa.gz %.decoys.txt
