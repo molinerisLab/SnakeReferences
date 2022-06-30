@@ -1,0 +1,10 @@
+import os
+
+configfile: "config.yaml"
+include: "config.sk"
+
+if os.path.exists("prj_Snakefile"):
+	include: "prj_Snakefile"
+
+rule all:
+	input: ""
