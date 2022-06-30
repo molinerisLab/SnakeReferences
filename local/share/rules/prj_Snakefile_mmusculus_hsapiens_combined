@@ -1,10 +1,8 @@
-configfile: "config.yaml"
-
 rule relabel_hsapiens_genome:
 	input:
 		BIT_PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/"+config["GENOME_HSAPIENS_VERSION"]+".primary_assembly.genome.fa"
 	output:
-		temp("relabeled_hsapiens_genome.fa")
+		"relabeled_hsapiens_genome.fa"
 	shell:"""
 		cat {input} | perl -pe 's/^>([^\s]+).*/>H\1/' > {output}
 	"""
@@ -76,7 +74,7 @@ rule combine_repat:
 	"""
 rule star_index:
 	input:
-		genome=config["GENCODE_HSAPIENS_VERSION"]+"_"+config["GENCODE_MMUSCULUS_VERSION"]+".primary_assembly.genome.fa",
+		genome=config["GENOME_HSAPIENS_VERSION"]+"_"+config["GENOME_MMUSCULUS_VERSION"]+".primary_assembly.genome.fa",
 		annot="primary_assembly.annotation.gtf"
 	output:
 		"GRCh38_GRCm38.primary_assembly.star_index/"+config["STAR_VERSION"]+"/SA: GRCh38_GRCm38.primary_assembly.genome.fa primary_assembly.annotation.gtf"
