@@ -5,6 +5,7 @@ GENOME_VERSION=config["GENOME_VERSION"]
 FTP_PREFIX="http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_"+SPECIES+"/release_"+VERSION+"/"
 UCSC_VERSION=config["UCSC_VERSION"]
 
+
 rule all:
   input:
     GENOME_VERSION+".primary_assembly.genome.fa",
@@ -12,7 +13,7 @@ rule all:
     VERSION+"/primary_assembly.annotation.gtf.gz",
     VERSION+"/rseqc.HouseKeepingGenes.bed.gz",
     VERSION+"/primary_assembly.annotation.rRNA_complete.bed",
-    "repeat_rmsk.bed.gz"
+
 # Generate this file : GRCh38.primary_assembly.genome.fa and GRCm38.primary_assembly.genome.fa
 # Generate the zipped file
 rule wget_fa_gz:
@@ -50,7 +51,7 @@ rule primary_assembly_annotation:
 # Generate this file :$(HSAPIENS_VERSION)/rseqc.HouseKeepingGenes.bed.gz and $(MMUSCULUS_VERSION)/rseqc.HouseKeepingGenes.bed.gz
 rule reseqc_HouseKeepingGenes:
     input:
-        "local/share/data/rseqc.HouseKeepingGenes."+GENOME_VERSION+".bed.gz"
+        "../../../local/share/data/rseqc.HouseKeepingGenes."+GENOME_VERSION+".bed.gz"
     output:
         VERSION+"/rseqc.HouseKeepingGenes.bed.gz"
     shell:
@@ -102,12 +103,14 @@ rule annotation_rRNA_bed:
         VERSION+"/primary_assembly.annotation.gtf.gz"
     output:
         VERSION+"/primary_assembly.annotation.rRNA.bed"
-    shell:
-        "perl -lne 'print if m/gene_type "rRNA"/ or m/gene_type "Mt_rRNA"/ or m/gene_type "Mt_tRNA"/' {input} | gtf2bed_Aronesty - > {output} "
+    shell:"""
+        perl -lne 'print if m/gene_type "rRNA"/ or m/gene_type "Mt_rRNA"/ or m/gene_type "Mt_tRNA"/' {input} |
+        gtf2bed_Aronesty - > {output}
+        """
 
 rule annotation_rRNA_complete_bed:
     input:
-        p1=VERSION+"/primary_assembly.annotation.rRNA.bed"
+        p1=VERSION+"/primary_assembly.annotation.rRNA.bed",
         p2=VERSION+"/repeat_rmsk.ribosomal.bed"
     output:
         VERSION+"/primary_assembly.annotation.rRNA_complete.bed"
@@ -117,7 +120,7 @@ rule annotation_rRNA_complete_bed:
 
 
 # Generate this file :$(BIOINFO_REFERENCE_ROOT)/ucsc/hsapiens/hg38_20180212/genome_chr and $(BIOINFO_REFERENCE_ROOT)/ucsc/mmusculus/mm10_20180212/genome_chr
-rule genome_chr:
+#rule genome_chr:
 
 # Generate this file :$(HSAPIENS_VERSION)/repeat_rmsk.bed.gz and $(MMUSCULUS_VERSION)/repeat_rmsk.bed.gz
 # repeat_rmsk.bed.gz: repeat_rmsk.txt.gz
@@ -128,5 +131,6 @@ rule repeat_rmsk_bed_gz:
         VERSION+"/repeat_rmsk.txt.gz"
     output:
         VERSION+"/repeat_rmsk.bed.gz"
-    shell:
-        "bawk '{print $genoName,$genoStart,$genoEnd,$repName ";" $repFamily ";" $repClass,$swScore,$strand}' {input}  | gzip > {output} "
+    shell:"""
+        bawk '{print $genoName,$genoStart,$genoEnd,$repName ";" $repFamily ";" $repClass,$swScore,$strand}' {input}  |
+        gzip > {output} """
