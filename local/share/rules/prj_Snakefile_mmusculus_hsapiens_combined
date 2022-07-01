@@ -1,3 +1,4 @@
+
 rule relabel_hsapiens_genome:
 	input:
 		BIT_PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/"+config["GENOME_HSAPIENS_VERSION"]+".primary_assembly.genome.fa"
@@ -26,29 +27,32 @@ rule combine_genome:
 		cat {input.h} {input.m} > {output}
 	"""
 
+ruleorder: combine_gtf > annotation
+
 rule combine_gtf:
 	input:
 		h=BIT_PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/{annotation}.gtf.gz",
 		m=BIT_PRJ_ROOT+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/{annotation}.gtf.gz"
 	output:
-		"{annotation}.gtf"
+		"{annotation,\w+.?\w*}.gtf.gz"
 	shell:"""
-		( zcat {input.h} | perl -pe 'if(!m/^#/){$$_="H".$_; s/gene_name "/gene_name "H_/}' ;\
-	  	  zcat {input.m} | perl -pe 'if(!m/^#/){$$_="M".$_; s/gene_name "/gene_name "M_/}' ;\
-		) > {output}
+		( zcat {input.h} | perl -pe 'if(!m/^#/){{$_="H".$_; s/gene_name "/gene_name "H_/}}' ;\
+	  	  zcat {input.m} | perl -pe 'if(!m/^#/){{$_="M".$_; s/gene_name "/gene_name "M_/}}' ;\
+		) | gzip > {output}
 	"""
 
 
 rule combine_HouseKeepingGenes:
 	input:
 		h=BIT_PRJ_ROOT+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/rseqc.HouseKeepingGenes.bed.gz",
-		m=BIT_PRJ_ROOT+"/dataset/hsapiens/"+config["MMUSCULUS_VERSION"]+"/rseqc.HouseKeepingGenes.bed.gz"
+		m=BIT_PRJ_ROOT+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/rseqc.HouseKeepingGenes.bed.gz"
 	output:
 		"rseqc.HouseKeepingGenes.bed.gz"
 	shell:"""
-		( zcat {input.h} | perl -pe '$$_="H".$$_ if !m/^#/';\
-		  zcat {input.m} | perl -pe '$$_="M".$$_ if !m/^#/'; )  | gzip > {output}
+		( zcat {input.h} | perl -pe '$_="H".$_ if !m/^#/';\
+		  zcat {input.m} | perl -pe '$_="M".$_ if !m/^#/'; )  | gzip > {output}
 	"""
+
 
 rule combine_annotation_rRNA_complete:
 	input:
@@ -57,8 +61,8 @@ rule combine_annotation_rRNA_complete:
 	output:
 		"{annotation}.rRNA_complete.bed"
 	shell:"""
-		( cat {input.h} | perl -pe '$$_="H".$$_ if !m/^#/';\
-		  cat {input.m} | perl -pe '$$_="M".$$_ if !m/^#/'; ) > $@
+		( cat {input.h} | perl -pe '$_="H".$_ if !m/^#/';\
+		  cat {input.m} | perl -pe '$_="M".$_ if !m/^#/'; ) > $@
 	"""
 
 rule combine_repat:
@@ -68,18 +72,7 @@ rule combine_repat:
 	output:
 		"repeat_rmsk.bed.gz"
 	shell:"""
-		( zcat {input.h} | perl -pe '$_="H".$$_ if !m/^#/';\
-	 	  zcat {input.m} | perl -pe '$_="M".$$_ if !m/^#/'; \
+		( zcat {input.h} | perl -pe '$_="H".$_ if !m/^#/';\
+	 	  zcat {input.m} | perl -pe '$_="M".$_ if !m/^#/'; \
 		) | bsort -k1,1 -k2,2n -S5% | gzip > {output}
-	"""
-rule star_index:
-	input:
-		genome=config["GENOME_HSAPIENS_VERSION"]+"_"+config["GENOME_MMUSCULUS_VERSION"]+".primary_assembly.genome.fa",
-		annot="primary_assembly.annotation.gtf"
-	output:
-		"GRCh38_GRCm38.primary_assembly.star_index/"+config["STAR_VERSION"]+"/SA: GRCh38_GRCm38.primary_assembly.genome.fa primary_assembly.annotation.gtf"
-	threads: 12
-	shell:"""
-		mkdir -p $(dirname {output});\
-		STAR --runThreadN {threads} --runMode genomeGenerate --genomeDir $(dirname {output}) --genomeFastaFiles {genome} --sjdbGTFfile {annot} --sjdbOverhang {config[STAR_sjdbOverhang]}
 	"""
