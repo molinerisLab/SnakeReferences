@@ -6,7 +6,6 @@ SPECIES_RSEQC=Mouse_Mus_musculus/mm10
 UCSC_VERSION?=mm10
 GENOME_VERSION?=GRCm39
 CORES=64
-VERSION:=M27
 
 
 Mus_musculus.gene_info.gz: 
