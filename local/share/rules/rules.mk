@@ -304,7 +304,8 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 %.exon.bed: %.gtf
 	bawk '$$3=="exon"' $< \
 	| gff2tab transcript_id transcript_type gene_name\
-	 | bawk '{print $$1,$$4-1,$$5,$$9,"0",$$7,$$10,$$11}' | bsort | uniq | bedtools sort > $@
+	| bawk '{print $$1,$$4-1,$$5,$$9,"0",$$7,$$10,$$11}' | bsort | uniq | bedtools sort > $@
+
 %.merged.bed: %.bed
 	bedtools merge -i $< > $@
 %.exon.longest_transcript.bed: transcripts.longest.fa.gz %.exon.bed
@@ -408,12 +409,17 @@ chrom.info.alt: chrom.info
 	perl -lne 'print; print if s/chr[^_]+_([^_\s]+)v(\d+)\w*/\1.\2/' $< > $@
 annotation.ensg2gene_symbol2biotype.map2: annotation.ensg2gene_symbol2biotype.map
 	bawk '{split($$1,a,"."); print a[1],$$2,$$3}' $< > $^2
-$<: Refseq2Gene.txt
-	mysql --user=genome -N --host=genome-mysql.cse.ucsc.edu -A -D mm9 -e "select name,name2 from refGene" > $@
+
+# https://genome.ucsc.edu/cgi-bin/hgTables
+ncbiRefSeq.bed:
+	mysql --user=genome -N --host=genome-mysql.cse.ucsc.edu -A -D $(UCSC_VERSION) -e "select chrom,txStart,txEnd,strand,name,name2 from refGene" > $@
+
+Refseq2Gene.txt: ncbiRefSeq.bed
+	cut -f1,5 $< > $@
 annotation.ensg2gene_symbol2biotype.map2.RefSeq: annotation.ensg2gene_symbol2biotype.map2 Refseq2Gene.txt
-	cat $< | translate -a -d -j -v -e "." -f 2 <(cat $^2) 2 > $^3
+	cat $< | translate -a -d -j -v -e "." -f 2 <(cat $^2) 2 > $@
 annotation.exon.refseq: annotation.exon.bed annotation.ensg2gene_symbol2biotype.map2.RefSeq
-	cat $< | translate -a -d -j -v -e "." -f 2 <(cut -f 1,2,3 $^2) 8 > $^3
+	cat $< | translate -a -d -j -v -e "." -f 2 <(cut -f 1,2,3 $^2) 8 > $@
 
 
 # --------------------- #
@@ -432,4 +438,19 @@ annotation.exon.refseq: annotation.exon.bed annotation.ensg2gene_symbol2biotype.
 	salmon index -t $< -d $^2 -p $(CORES) -i `dirname $@` --gencode
 
 salmon_index_no_decoy/pos.bin: transcripts.fa.gz
-	salmon index -p $(CORES) -t $< -i $@
+	salmon index -p $(CORES) -t $< -i `dirname $@`
+
+%.fa.nsq: %.fa
+	makeblastdb -in $< -dbtype nucl
+
+
+# ------------ #
+#  RefSeq TTS  #
+# ------------ #
+
+ncbiRefSeq.tss.bed: ncbiRefSeq.bed
+	grep -v 'alt' $< | grep -v 'fix' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "+"' | groupBy -i - -g 1,4,6 -c 2 -o min | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' > $@; \
+	grep -v 'alt' $< | grep -v 'fix' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "-"' | groupBy -i - -g 1,4,6 -c 3 -o max | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' >> $@
+
+ncbiRefSeq.tss.1500_500.bed: ncbiRefSeq.tss.bed chrom.info.alt
+	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
