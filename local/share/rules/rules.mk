@@ -452,8 +452,11 @@ salmon_index_no_decoy/pos.bin: transcripts.fa.gz
 # ------------ #
 
 ncbiRefSeq.tss.bed: ncbiRefSeq.bed
-	grep -v 'alt' $< | grep -v 'fix' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "+"' | groupBy -i - -g 1,4,6 -c 2 -o min | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' > $@; \
-	grep -v 'alt' $< | grep -v 'fix' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "-"' | groupBy -i - -g 1,4,6 -c 3 -o max | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' >> $@
+	grep -v 'alt' $< | grep -v 'fix' | grep -v 'Un' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "+"' | groupBy -i - -g 1,4,6 -c 2 -o min | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' > $@; \
+	grep -v 'alt' $< | grep -v 'fix' | grep -v 'Un' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "-"' | groupBy -i - -g 1,4,6 -c 3 -o max | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' >> $@
 
-ncbiRefSeq.tss.1500_500.bed: ncbiRefSeq.tss.bed chrom.info.alt
+ncbiRefSeq.tss.uniq.bed: ncbiRefSeq.tss.bed
+	filter_1col -v 4 <(cut -f4 $< | sort | uniq -d) < $< > $@
+
+ncbiRefSeq.tss.%1500_500.bed: ncbiRefSeq.tss.%bed chrom.info.alt
 	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
