@@ -394,6 +394,9 @@ mm10-blacklist.v2.bed.gz:
 %.shuffle_blacklist.bed: gap.bed encode_blacklisted_regions.%.bed
 	cut -f -3 $^ | bedtools sort | bedtools merge > $@ 
 
+chrom.info.no_alt.%.shuffle_blacklist.bed: chrom.info.no_alt %.shuffle_blacklist.bed
+	bedtools subtract -a <(bawk 'NR>1{print $$1,0,$$2}' $<) -b $^2 > $@
+
 retained_intron_genes: basic.annotation.gtf
 	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns gene_id transcript_type | sed -e 's/gene_[a-z]\+\s//g; s/transcript_[a-z]\+\s//g' | tr -d "\"" | collapsesets 2 | bawk '$$2=="retained_intron"' > $@
 
