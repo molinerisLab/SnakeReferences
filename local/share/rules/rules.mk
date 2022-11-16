@@ -413,15 +413,24 @@ chrom.info.alt: chrom.info
 annotation.ensg2gene_symbol2biotype.map2: annotation.ensg2gene_symbol2biotype.map
 	bawk '{split($$1,a,"."); print a[1],$$2,$$3}' $< > $^2
 
+
+
+# ------------------- #
+#  RefSeq annotation  #
+# ------------------- #
+
 # https://genome.ucsc.edu/cgi-bin/hgTables
 ncbiRefSeq.bed:
 	mysql --user=genome -N --host=genome-mysql.cse.ucsc.edu -A -D $(UCSC_VERSION) -e "select chrom,txStart,txEnd,strand,name,name2 from refGene" > $@
 
 Refseq2Gene.txt: ncbiRefSeq.bed
-	cut -f1,5 $< > $@
-annotation.ensg2gene_symbol2biotype.map2.RefSeq: annotation.ensg2gene_symbol2biotype.map2 Refseq2Gene.txt
-	cat $< | translate -a -d -j -v -e "." -f 2 <(cat $^2) 2 > $@
-annotation.exon.refseq: annotation.exon.bed annotation.ensg2gene_symbol2biotype.map2.RefSeq
+	cut -f5,6 $< | sort -u > $@
+
+#primary_assembly.annotation.ensg2gene_symbol2biotype2RefSeq.map
+%.annotation.ensg2gene_symbol2biotype2RefSeq.map: %.annotation.ensg2gene_symbol2biotype.map Refseq2Gene.txt
+	cat $< | translate -a -d -j -v -e "." -f 2 $^2 2 > $@
+
+%.annotation.exon.refseq: annotation.exon.bed %.annotation.ensg2gene_symbol2biotype2RefSeq.map
 	cat $< | translate -a -d -j -v -e "." -f 2 <(cut -f 1,2,3 $^2) 8 > $@
 
 
