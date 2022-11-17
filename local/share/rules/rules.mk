@@ -430,8 +430,24 @@ Refseq2Gene.txt: ncbiRefSeq.bed
 %.annotation.ensg2gene_symbol2biotype2RefSeq.map: %.annotation.ensg2gene_symbol2biotype.map Refseq2Gene.txt
 	cat $< | translate -a -d -j -v -e "." -f 2 $^2 2 > $@
 
+.META: *.annotation.ensg2gene_symbol2biotype2RefSeq.map
+	1	Gene_ID	ENSG00000223972.5
+	2	Gene_name	DDX11L1
+	3	Gene_RefSeq	NR_046018
+	4	biotype	transcribed_unprocessed_pseudogene
+
 %.annotation.exon.refseq: annotation.exon.bed %.annotation.ensg2gene_symbol2biotype2RefSeq.map
 	cat $< | translate -a -d -j -v -e "." -f 2 <(cut -f 1,2,3 $^2) 8 > $@
+
+ncbiRefSeq.tss.bed: ncbiRefSeq.bed
+	grep -v 'alt' $< | grep -v 'fix' | grep -v 'Un' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "+"' | groupBy -i - -g 1,4,6 -c 2 -o min | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' > $@; \
+	grep -v 'alt' $< | grep -v 'fix' | grep -v 'Un' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "-"' | groupBy -i - -g 1,4,6 -c 3 -o max | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' >> $@
+
+ncbiRefSeq.tss.uniq.bed: ncbiRefSeq.tss.bed
+	filter_1col -v 4 <(cut -f4 $< | sort | uniq -d) < $< > $@
+
+ncbiRefSeq.tss.%1500_500.bed: ncbiRefSeq.tss.%bed chrom.info.alt
+	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
 
 
 # --------------------- #
