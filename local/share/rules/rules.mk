@@ -472,16 +472,21 @@ salmon_index_no_decoy/pos.bin: transcripts.fa.gz
 	makeblastdb -in $< -dbtype nucl
 
 
-# ------------ #
-#  RefSeq TTS  #
-# ------------ #
 
-ncbiRefSeq.tss.bed: ncbiRefSeq.bed
-	grep -v 'alt' $< | grep -v 'fix' | grep -v 'Un' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "+"' | groupBy -i - -g 1,4,6 -c 2 -o min | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' > $@; \
-	grep -v 'alt' $< | grep -v 'fix' | grep -v 'Un' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "-"' | groupBy -i - -g 1,4,6 -c 3 -o max | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' >> $@
+# ---------------- #
+#  RSEM reference  #
+# ---------------- #
 
-ncbiRefSeq.tss.uniq.bed: ncbiRefSeq.tss.bed
-	filter_1col -v 4 <(cut -f4 $< | sort | uniq -d) < $< > $@
+#STAR_PATH=$(shell which STAR)
+STAR_PATH=/sto1/ref/miniconda2/envs/bit_rnaseq_3/bin/
 
-ncbiRefSeq.tss.%1500_500.bed: ncbiRefSeq.tss.%bed chrom.info.alt
-	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
+# https://deweylab.github.io/RSEM/README.html
+RSEM/$(GENOME_VERSION).primary_assembly.star_index.rsem_ref: primary_assembly.annotation.gtf $(GENOME_VERSION).primary_assembly.genome.fa
+	conda activate isoFarm_Env; \
+	mkdir -p `dirname $@`; \
+	rsem-prepare-reference \
+		--gtf $< \
+		--star --star-path $(STAR_PATH) \
+		-p $(CORES) \
+		$^2 $@
+
