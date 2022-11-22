@@ -450,9 +450,9 @@ ncbiRefSeq.tss.%1500_500.bed: ncbiRefSeq.tss.%bed chrom.info.alt
 	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
 
 
-# --------------------- #
-#  Salmon transcriptome #
-# --------------------- #
+# ------------------ #
+#  Salmon reference  #
+# ------------------ #
 
 # https://combine-lab.github.io/alevin-tutorial/2019/selective-alignment/
 
@@ -490,3 +490,28 @@ RSEM/$(GENOME_VERSION).primary_assembly.star_index.rsem_ref: primary_assembly.an
 		-p $(CORES) \
 		$^2 $@
 
+
+# ------------------ #
+#  DEXSeq reference  #
+# ------------------ #
+
+DAXSEQ_PATH=/sto1/ref/miniconda2/envs/isoFarm_Env/lib/R/library/DEXSeq/python_scripts
+
+Homo_sapiens.GRCh38.$(ENSEMBL_RELEASE).gtf.gz:
+	wget 'https://ftp.ensembl.org/pub/release-$(ENSEMBL_RELEASE)/gtf/homo_sapiens/Homo_sapiens.GRCh38.$(ENSEMBL_RELEASE).gtf.gz' 
+
+Homo_sapiens.GRCh38.$(ENSEMBL_RELEASE).gff: Homo_sapiens.GRCh38.$(ENSEMBL_RELEASE).gtf.gz
+	conda activate isoFarm; \
+	python $(DAXSEQ_PATH)/dexseq_prepare_annotation.py --aggregate no <(zcat $<) $@.tmp; \
+	bawk '{print "chr"$$0}' $@.tmp > $@
+
+
+# -------------- #
+#  MANE Project  #
+# -------------- #
+
+MANE.GRCh38.v1.0.ensembl_genomic.gtf.gz:
+	wget 'https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_1.0/MANE.GRCh38.v1.0.ensembl_genomic.gtf.gz' 
+
+MANE.GRCh38.v1.0.refseq_genomic.gtf.gz:
+	wget 'https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_1.0/MANE.GRCh38.v1.0.refseq_genomic.gtf.gz'
