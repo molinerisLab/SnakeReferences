@@ -414,7 +414,6 @@ annotation.ensg2gene_symbol2biotype.map2: annotation.ensg2gene_symbol2biotype.ma
 	bawk '{split($$1,a,"."); print a[1],$$2,$$3}' $< > $^2
 
 
-
 # ------------------- #
 #  RefSeq annotation  #
 # ------------------- #
@@ -501,7 +500,7 @@ Homo_sapiens.GRCh38.$(ENSEMBL_RELEASE).gtf.gz:
 	wget 'https://ftp.ensembl.org/pub/release-$(ENSEMBL_RELEASE)/gtf/homo_sapiens/Homo_sapiens.GRCh38.$(ENSEMBL_RELEASE).gtf.gz' 
 
 Homo_sapiens.GRCh38.$(ENSEMBL_RELEASE).gff: Homo_sapiens.GRCh38.$(ENSEMBL_RELEASE).gtf.gz
-	conda activate isoFarm; \
+	conda activate isoFarm_Env; \
 	python $(DAXSEQ_PATH)/dexseq_prepare_annotation.py --aggregate no <(zcat $<) $@.tmp; \
 	bawk '{print "chr"$$0}' $@.tmp > $@
 

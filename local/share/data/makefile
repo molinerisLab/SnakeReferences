@@ -21,4 +21,6 @@ rseqc.HouseKeepingGenes.GRCh38.bed.gz:
 	wget -O $@ https://sourceforge.net/projects/rseqc/files/BED/Human_Homo_sapiens/hg38.HouseKeepingGenes.bed.gz/download
 rseqc.HouseKeepingGenes.GRCm38.bed.gz:
 	wget -O $@ https://sourceforge.net/projects/rseqc/files/BED/Mouse_Mus_musculus/mm10.HouseKeepingGenes.bed.gz/download
+rseqc.HouseKeepingGenes.GRCm39.bed.gz: rseqc.HouseKeepingGenes.GRCm38.bed.gz
+	manual liftover from rseqc.HouseKeepingGenes.GRCm38.bed.gz
 

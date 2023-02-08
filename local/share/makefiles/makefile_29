@@ -5,9 +5,10 @@ SPECIES_RSEQC=Human_Homo_sapiens/hg38
 UCSC_VERSION=hg38
 #ftp://ftp.sanger.ac.uk/pub/gencode/Gencode_human/release_29/gencode.v25.annotation.gtf.gz
 
-ENCODE_VERSION=98
-# Corrispondenza delle date di release di Gencode 32: https://www.gencodegenes.org/human/releases.html
-# e di Ensembl 98: https://www.ensembl.info/2019/09/26/ensembl-98-has-been-released/
+ENSEMBL_RELEASE=98
+# Match Gencode and Ensembl releases:
+# Human --> https://www.gencodegenes.org/human/releases.html
+# Mouse --> https://www.gencodegenes.org/mouse/releases.html
 
 cores=10
 
