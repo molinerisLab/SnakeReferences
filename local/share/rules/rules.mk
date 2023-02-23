@@ -326,6 +326,11 @@ chrom.info.no_alt: chrom.info
 %.genome.windows.fa.gz: chrom.info %.genome.fa
 	bedtools makewindows -g $< -w $(SLIDING_WINDOW_W) -s $$(bawk 'BEGIN{print $(SLIDING_WINDOW_W)-$(SLIDING_WINDOW_STEP)}') | bedtools getfasta -fi $^2 -bed - | gzip > $@
 
+#https://genome.ucsc.edu/cgi-bin/hgTables?db=hg19&hgta_table=knownToEnsembl
+hg19.knownToEnsembl:
+	mysql --user=genome --host=genome-euro-mysql.soe.ucsc.edu -A -e "select * from hg19.knownToEnsembl" > $@
+
+
 #########################################
 #
 #	homology
