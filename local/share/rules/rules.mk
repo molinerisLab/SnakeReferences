@@ -87,6 +87,11 @@ transcripts.fa.gz pc_transcripts.fa.gz pc_translations.fa.gz lncRNA_transcripts.
 %.clean_id.fa: %.fa
 	perl -pe 's/^(>[^\s]+).*/\1/' $< > $@ 
 
+%.no_pseudogene.annotation.gtf: %.annotation.gtf
+	perl -lne '@F=split(/\t/); print if $$F[8]!~/gene_type "[^"]*pseudogene[^"]*"/' $< > $@
+
+%.protein_coding.annotation.gtf: %.annotation.gtf
+	perl -lne '@F=split(/\t/); print if $$F[8]=~/gene_type "protein_coding"/' $< > $@
 
 ### Genome indices -- in HSAPIENS
 #could be improved to be more general #since the genome can be the same or not, and name syntax differs form file to file, I just created the rules I needed
