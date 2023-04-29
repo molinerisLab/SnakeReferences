@@ -42,9 +42,10 @@ def GTFtoTSS(GTF=GTF, info_type=info_type):
                         start = int(data1[3])-1 #GTF conta da 1, il BED da O
                         end = start+1 #reducing length to the first base
                         name = line.split(";")[n].split(" ")[2][1:-1]
+                        transcript = line.split(";")[1].split(" ")[2][1:-1]
                         score = data1[5]
 
-                        output += chr+"\t"+str(start)+"\t"+str(end)+"\t"+name+"\t"+score+"\t"+strand+"\n"
+                        output += chr+"\t"+str(start)+"\t"+str(end)+"\t"+name+"\t"+score+"\t"+strand+"\t"+transcript+"\n"
 
                 elif strand == "-":
 
@@ -52,9 +53,10 @@ def GTFtoTSS(GTF=GTF, info_type=info_type):
                         start = int(data1[4])-1 #GTF conta da 1
                         end = start+1 #reducing length to the first base
                         name = line.split(";")[n].split(" ")[2][1:-1]
+                        transcript = line.split(";")[1].split(" ")[2][1:-1]
                         score = data1[5]
 
-                        output += chr+"\t"+str(start)+"\t"+str(end)+"\t"+name+"\t"+score+"\t"+strand+"\n"
+                        output += chr+"\t"+str(start)+"\t"+str(end)+"\t"+name+"\t"+score+"\t"+strand+"\t"+transcript+"\n"
     print(output,end='')
 
 if __name__ == "__main__":
