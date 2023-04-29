@@ -213,7 +213,7 @@ repeat_rmsk.txt.gz:
 	17	id
 
 repeat_rmsk.bed.gz: repeat_rmsk.txt.gz
-	bawk '{print $$genoName,$$genoStart,$$genoEnd,$$repName ";" $$repFamily ";" $$repClass,$$swScore,$$strand}' $< | gzip > $@
+	bawk '{print $$genoName,$$genoStart,$$genoEnd,$$repName ";" $$repFamily ";" $$repClass,$$swScore,$$strand}' $< | tr -d '?' | gzip > $@
 repeat_rmsk.ribosomal.bed: repeat_rmsk.txt.gz
 	bawk '$$13=="rRNA" {print $$6,$$7,$$8,$$11,$$2,$$10}' $< \
 	| perl -lane 'if($$F[0]=~m/_/){$$chr=shift(@F); $$chr=~m/chr[^_]+_([^_]+)_?/; $$chr=$$1; $$chr=~s/v(\d+)$$/.\1/; $$_=$$chr."\t".join("\t",@F);} print ' \
