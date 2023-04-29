@@ -311,10 +311,24 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 	| gff2tab transcript_id transcript_type gene_name\
 	| bawk '{print $$1,$$4-1,$$5,$$9,"0",$$7,$$10,$$11}' | bsort | uniq | bedtools sort > $@
 
+%.transcript.bed: %.gtf
+	bawk '$$3=="transcript"' $< \
+	| gff2tab transcript_id transcript_type gene_name\
+	| bawk '{print $$1,$$4-1,$$5,$$9,"0",$$7,$$10,$$11}' | bsort | uniq | bedtools sort > $@
+
+%.no_exons.bed: %.exon.merged.bed chrom.info
+	bedtools sort < $< | bedtools complement -i - -g $^2 > $@
+
 %.merged.bed: %.bed
-	bedtools merge -i $< > $@
+	bedtools merge -i $< -c 4 -o distinct > $@
+
 %.exon.longest_transcript.bed: transcripts.longest.fa.gz %.exon.bed
 	filter_1col 4 <(zgrep '^>' $< | sed 's/^>//' | cut -f 1) < $^2 > $@
+%.tss.longest_transcript.bed: transcripts.longest.fa.gz %.tss.bed
+	filter_1col 7 <(zgrep '^>' $< | sed 's/^>//' | cut -f 1) < $^2 | cut -f 1,2,3,4,5,6 > $@
+
+
+
 basic.annotation.exon.longest_transcript.db: basic.annotation.exon.longest_transcript.bed
 	rm -f $@
 	conda activate /sto1/ref/miniconda2/envs/bit_rnaseq_2.8/envs/sqlite;\
@@ -322,11 +336,13 @@ basic.annotation.exon.longest_transcript.db: basic.annotation.exon.longest_trans
 	@echo -e "\n\n\n\tDO BY HAND\nsqlite3 $@\nsqlite> .separator "\""\t"\""\nsqlite>.import $< exons\n"
 
 chrom.info:
-	mysql --user=genome --host=genome-mysql.cse.ucsc.edu -A -e \
-        "select chrom, size from $(UCSC_VERSION).chromInfo"  > $@
+	wget -O >(zcat | bawk '{print $$1,1,$$2}' | bedtools sort | cut -f 1,3 > $@) http://hgdownload.cse.ucsc.edu/goldenpath/$(UCSC_VERSION)/database/chromInfo.txt.gz
 
 chrom.info.no_alt: chrom.info
 	grep -v "_" $< > $@
+
+%.chrom.info: %.fa.fai
+	cut -f1,2 $< | awk 'BEGIN{print "chrom\tsize"};{print}' > $@
 
 %.genome.windows.fa.gz: chrom.info %.genome.fa
 	bedtools makewindows -g $< -w $(SLIDING_WINDOW_W) -s $$(bawk 'BEGIN{print $(SLIDING_WINDOW_W)-$(SLIDING_WINDOW_STEP)}') | bedtools getfasta -fi $^2 -bed - | gzip > $@
@@ -338,7 +354,7 @@ hg19.knownToEnsembl:
 
 #########################################
 #
-#	homology
+#	homology and conservation
 #
 
 ensembl_mart.$(SPECIES_HOMOLOG).homolog.gz:
@@ -423,6 +439,10 @@ chrom.info.alt: chrom.info
 annotation.ensg2gene_symbol2biotype.map2: annotation.ensg2gene_symbol2biotype.map
 	bawk '{split($$1,a,"."); print a[1],$$2,$$3}' $< > $^2
 
+phastCons30way.bw:
+	wget -O $@ http://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_VERSION)/phastCons30way/$(UCSC_VERSION).phastCons30way.bw
+
+
 
 # ------------------- #
 #  RefSeq annotation  #
@@ -445,7 +465,7 @@ Refseq2Gene.txt: ncbiRefSeq.bed
 	3	Gene_RefSeq	NR_046018
 	4	biotype	transcribed_unprocessed_pseudogene
 
-%.annotation.exon.refseq: annotation.exon.bed %.annotation.ensg2gene_symbol2biotype2RefSeq.map
+%.annotation.exon.refseq: %.annotation.exon.bed %.annotation.ensg2gene_symbol2biotype2RefSeq.map
 	cat $< | translate -a -d -j -v -e "." -f 2 <(cut -f 1,2,3 $^2) 8 > $@
 
 ncbiRefSeq.tss.bed: ncbiRefSeq.bed
@@ -524,3 +544,15 @@ MANE.GRCh38.v1.0.ensembl_genomic.gtf.gz:
 
 MANE.GRCh38.v1.0.refseq_genomic.gtf.gz:
 	wget 'https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_1.0/MANE.GRCh38.v1.0.refseq_genomic.gtf.gz'
+primary_assembly.ensg2gene_symbol2biotype2enst2transcript_name.map.gz: primary_assembly.annotation.gtf
+	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id transcript_type transcript_name gene_id gene_type gene_name | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" | gzip > $^2
+
+%.clean_chr.bed: %.bed
+	bawk '$$1!~/_/' $< > $@
+%.clean_chr.bed.gz: %.bed.gz
+	bawk '$$1!~/_/' $< | gzip > $@
+
+# genomic regions that are intronic, excluding the exonic portions inside introns
+%.annotation.non_redundant_introns.bed: %.annotation.transcript.merged.bed %.annotation.no_exons.bed
+	bedtools intersect -a $< -b $^2 > $@
+
