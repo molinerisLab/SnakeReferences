@@ -8,4 +8,15 @@ primary_assembly.annotation.rRNA.bed: primary_assembly.annotation.gtf
 	grep -w rRNA $< | $(PRJ_ROOT)/local/bin/gtf2bed_Aronesty - > $@
 
 primary_assembly.annotation.ensg2biotype.map: primary_assembly.annotation.gtf
-	grep -v '#' $< | awk '($$3=="gene"){print}' | cut -f9 | perl -lne 'm/gene "([^"]+)".*gene_biotype "([^"]+)"/; print "$$1\t$$2"' > $@
+	grep -v '#' $< | awk '($$3=="gene"){print}' | cut -f9 | perl -lne 'm/gene_id "([^"]+)".*gene_biotype "([^"]+)"/; print "$$1\t$$2"' | sort | uniq > $@
+
+repeat_rmsk.bb:
+	wget -O $< https://hgdownload.soe.ucsc.edu/hubs/GCF/000/317/415/GCF_000317415.1/bbi/GCF_000317415.1_Csi_valencia_1.0.rmsk.RNA.bb 
+
+repeat_rmsk.txt.gz: repeat_rmsk.bb
+	singularity exec --bind $$PWD:$$PWD --pwd $$PWD $$SINGULARITY_IMAGES/bigbedtobed.sif  bigBedToBed $< $@.tmp
+	gzip < $@.tmp > $@
+	rm $@.tmp
+
+repeat_rmsk.ribosomal.bed: repeat_rmsk.txt.gz
+	bawk '$$13="rRNA" {print $$1~6}' $< > $@

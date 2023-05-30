@@ -13,3 +13,25 @@ hisat2_index/GRCh38.primary_assembly.genome_tran.1.ht2: GRCh38.primary_assembly.
 	featureCounts -T 8 -t exon -g gene_name -a $< -o tmp_util_bam.featureCounts $(UTIL_BAM)
 	tail -n+2 tmp_util_bam.featureCounts | cut -f1,6 > $@
 	rm tmp_util_bam.featureCounts*
+
+# Gene-level exons
+%.exons.bed: %.gtf
+	# Gene-level exons (isoforms collapsed by ensemble gene_id)
+	conda activate epigengs_0.1;\
+	/home/reference_data/software/biomisc/features-from-gtf.pl $<
+# Gene-level introns
+%.introns.bed: %.exons.bed
+	# Gene-level introns (isoforms collapsed by ensemble gene_id)
+	@echo "from $<"
+
+# ------------------- #
+# Repetitive elements #
+# ------------------- #
+# Generate TE reference library
+#
+# References:
+# https://github.com/Hoffmann-Lab/TEdetectionEvaluation
+# https://doi.org/10.1093/bib/bbab417
+#
+RepeatMasker-rm405-db20140131-hg38.fa.align.gz:
+	wget -O $@ "https://repeatmasker.org/genomes/hg38/RepeatMasker-rm405-db20140131/hg38.fa.align.gz"

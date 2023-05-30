@@ -31,6 +31,14 @@ ALL+=basic.annotation.ensg2gene_symbol2biotype.map tRNAs.gtf.gz 2wayconspseudos.
 %.nochr.bed: %.bed
 	sed -e 's/chr//g' $< > $@
 
+%.fa: $(GENOME_VERSION).primary_assembly.genome.fa %.bed
+	bedtools getfasta -fi $< -bed $^2 -fo $@ -name+
+
+%.clean_chr.bed: %.bed
+	bawk '$$1!~/_/' $< > $@
+%.clean_chr.bed.gz: %.bed.gz
+	bawk '$$1!~/_/' $< | gzip > $@
+
 EntrezGene.map.gz:
 	wget -O $@ $(FTP_PREFIX)/gencode.v$(VERSION).metadata.EntrezGene.gz
 EntrezGene.ensg.map.gz: EntrezGene.map.gz chr_patch_hapl_scaff.annotation.ensg2enst.map
@@ -311,6 +319,11 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 	| gff2tab transcript_id transcript_type gene_name\
 	| bawk '{print $$1,$$4-1,$$5,$$9,"0",$$7,$$10,$$11}' | bsort | uniq | bedtools sort > $@
 
+%.exon_number.bed: %.gtf
+	bawk '$$3=="exon"' $< \
+	| gff2tab transcript_id transcript_type gene_name exon_number\
+       	| bawk '{if($$12==1) exon="first"; else exon="other"; print $$1,$$4-1,$$5,$$9,"0",$$7,$$10,$$11,exon}' | bsort | uniq | bedtools sort > $@
+
 %.transcript.bed: %.gtf
 	bawk '$$3=="transcript"' $< \
 	| gff2tab transcript_id transcript_type gene_name\
@@ -386,7 +399,7 @@ gap.txt.gz:
 gap.bed: gap.txt.gz
 	zcat $< | cut -f 2-4,8 > $@
 
-primary_assembly.annotation.tss.1500_500.bed: primary_assembly.annotation.tss.bed chrom.info.alt
+%.tss.1500_500.bed: %.tss.bed chrom.info.alt
 	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
 
 cpgIslandtxt.gz:
@@ -443,6 +456,15 @@ phastCons30way.bw:
 	wget -O $@ http://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_VERSION)/phastCons30way/$(UCSC_VERSION).phastCons30way.bw
 
 
+# genomic regions that are intronic, excluding the exonic portions inside introns
+%.annotation.non_redundant_introns.bed: %.annotation.transcript.merged.bed %.annotation.no_exons.bed
+	bedtools intersect -a $< -b $^2 > $@
+
+primary_assembly.annotation.ensg2enst2gene_symbol.map: primary_assembly.annotation.ensg2enst.map primary_assembly.annotation.ensg2gene_symbol2biotype.map
+	cat $< | translate -a -d -j $^2 1 | bawk '{print $$4,$$1,$$2,$$3}' > $@
+
+primary_assembly.ensg2gene_symbol2biotype2enst2transcript_name.map.gz: primary_assembly.annotation.gtf
+	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id transcript_type transcript_name gene_id gene_type gene_name | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" | gzip > $^2
 
 # ------------------- #
 #  RefSeq annotation  #
@@ -469,8 +491,14 @@ Refseq2Gene.txt: ncbiRefSeq.bed
 	cat $< | translate -a -d -j -v -e "." -f 2 <(cut -f 1,2,3 $^2) 8 > $@
 
 ncbiRefSeq.tss.bed: ncbiRefSeq.bed
-	grep -v 'alt' $< | grep -v 'fix' | grep -v 'Un' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "+"' | groupBy -i - -g 1,4,6 -c 2 -o min | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' > $@; \
-	grep -v 'alt' $< | grep -v 'fix' | grep -v 'Un' | grep -v 'random' | bsort -k6,6 -k1,1 -k2,2n | bawk '$$4 == "-"' | groupBy -i - -g 1,4,6 -c 3 -o max | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}' >> $@
+	( bawk '$$1!~/alt/ && $$1!~/fix/ && $$1!~/Un/ && $$1!~/random/ && 	        $$4 == "+" ' $< | bsort -k6,6 -k1,1 -k2,2n | groupBy -i - -g 1,4,6 -c 2 -o min | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}'; \
+	  bawk '$$1!~/alt/ && $$1!~/fix/ && $$1!~/Un/ && $$1!~/random/ &&               $$4 == "-" ' $< | bsort -k6,6 -k1,1 -k2,2n | groupBy -i - -g 1,4,6 -c 3 -o max | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}'; \
+	) | bedtools sort > $@
+
+ncbiRefSeq.tss.protein_coding.bed: ncbiRefSeq.bed
+	( bawk '$$1!~/alt/ && $$1!~/fix/ && $$1!~/Un/ && $$1!~/random/ && $$5~/^NM_/ && $$4 == "+" ' $< | bsort -k6,6 -k1,1 -k2,2n | groupBy -i - -g 1,4,6 -c 2 -o min | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}'; \
+	  bawk '$$1!~/alt/ && $$1!~/fix/ && $$1!~/Un/ && $$1!~/random/ && $$5~/^NM_/ && $$4 == "-" ' $< | bsort -k6,6 -k1,1 -k2,2n | groupBy -i - -g 1,4,6 -c 3 -o max | bawk '{print $$1,$$4,$$4+1,$$3,".",$$2}'; \
+	) | bedtools sort > $@
 
 ncbiRefSeq.tss.uniq.bed: ncbiRefSeq.tss.bed
 	filter_1col -v 4 <(cut -f4 $< | sort | uniq -d) < $< > $@
@@ -539,20 +567,12 @@ Homo_sapiens.GRCh38.$(ENSEMBL_RELEASE).gff: Homo_sapiens.GRCh38.$(ENSEMBL_RELEAS
 #  MANE Project  #
 # -------------- #
 
-MANE.GRCh38.v1.0.ensembl_genomic.gtf.gz:
-	wget 'https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_1.0/MANE.GRCh38.v1.0.ensembl_genomic.gtf.gz' 
+MANE.GRCh38.v$(MANE_VERSION).ensembl_genomic.gtf.gz:
+	wget 'https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_$(MANE_VERSION)/MANE.GRCh38.v$(MANE_VERSION).ensembl_genomic.gtf.gz' 
 
-MANE.GRCh38.v1.0.refseq_genomic.gtf.gz:
-	wget 'https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_1.0/MANE.GRCh38.v1.0.refseq_genomic.gtf.gz'
-primary_assembly.ensg2gene_symbol2biotype2enst2transcript_name.map.gz: primary_assembly.annotation.gtf
-	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id transcript_type transcript_name gene_id gene_type gene_name | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" | gzip > $^2
+MANE.GRCh38.v$(MANE_VERSION).refseq_genomic.gtf.gz:
+	wget 'https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_$(MANE_VERSION)/MANE.GRCh38.v$(MANE_VERSION).refseq_genomic.gtf.gz'
 
-%.clean_chr.bed: %.bed
-	bawk '$$1!~/_/' $< > $@
-%.clean_chr.bed.gz: %.bed.gz
-	bawk '$$1!~/_/' $< | gzip > $@
-
-# genomic regions that are intronic, excluding the exonic portions inside introns
-%.annotation.non_redundant_introns.bed: %.annotation.transcript.merged.bed %.annotation.no_exons.bed
-	bedtools intersect -a $< -b $^2 > $@
+MANE.GRCh38.v1.1.refseq_genomic.Symbol.tss.bed: MANE.GRCh38.v1.1.refseq_genomic.tss.bed entrez.gene_info.gz
+	sed "s/GeneID://" < $< | translate <(bawk '{print $$GeneID,$$Symbol}' $^2 ) 4 > $@
 
