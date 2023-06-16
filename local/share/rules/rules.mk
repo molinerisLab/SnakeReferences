@@ -70,6 +70,12 @@ transcripts.fa.gz pc_transcripts.fa.gz pc_translations.fa.gz lncRNA_transcripts.
 #transcripts.longest.fa.gz
 %.longest.fa.gz: %.fa.gz
 	zcat $< | fasta2oneline | tr "|" "\t" | sed 's/\t\t/\t/' | find_best 6 7 | awk -F"\t" '{print ">"$$1 "\t" $$6; print $$NF}' | fold -w 60 | gzip > $@
+
+transcripts_fasta_dir: transcripts.fa.gz
+	rm -rf $@
+	mkdir -p $@
+	zcat $< | tr "|" "\t" | perl -pe 's/\.\d+\t/\t/ if m/^>/' | split_fasta -p -o -e -f .fa /dev/stdin 0 $@
+	cd $@; ls | grep 'fa$$' | parallel -j $(CORES) gzip
 	
 %.genome.fa.gz:
 	wget -O $@ -c "$(FTP_PREFIX)/$@"
@@ -319,6 +325,17 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 	| gff2tab transcript_id transcript_type gene_name\
 	| bawk '{print $$1,$$4-1,$$5,$$9,"0",$$7,$$10,$$11}' | bsort | uniq | bedtools sort > $@
 
+
+.META: *.exon.bed
+	1	chr	chr1
+	2	start	11868
+	3	end	12227
+	4	transcriot_id	ENST00000456328.2
+	5	score	0
+	6	strand	+
+	7	transcript_type	lncRNA
+	8	gene_name	DDX11L2	
+
 %.exon_number.bed: %.gtf
 	bawk '$$3=="exon"' $< \
 	| gff2tab transcript_id transcript_type gene_name exon_number\
@@ -466,6 +483,12 @@ primary_assembly.annotation.ensg2enst2gene_symbol.map: primary_assembly.annotati
 primary_assembly.ensg2gene_symbol2biotype2enst2transcript_name.map.gz: primary_assembly.annotation.gtf
 	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id transcript_type transcript_name gene_id gene_type gene_name | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" | gzip > $^2
 
+primary_assembly.annotation.%.bed: primary_assembly.annotation.bed primary_assembly.annotation.ensg2enst2gene_symbol.map
+	cat $< | translate -a $^2 4 | bawk '$$7=="$*"{print $$1~4,$$8~15}' > $@
+
+basic.annotation.enst2gene_biotype2gene_name2transcript_biotype.map: primary_assembly.annotation.gtf
+	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id gene_name transcript_type gene_type | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" > $@
+
 # ------------------- #
 #  RefSeq annotation  #
 # ------------------- #
@@ -576,3 +599,26 @@ MANE.GRCh38.v$(MANE_VERSION).refseq_genomic.gtf.gz:
 MANE.GRCh38.v1.1.refseq_genomic.Symbol.tss.bed: MANE.GRCh38.v1.1.refseq_genomic.tss.bed entrez.gene_info.gz
 	sed "s/GeneID://" < $< | translate <(bawk '{print $$GeneID,$$Symbol}' $^2 ) 4 > $@
 
+
+# ----------- #
+# Metadensity #
+# ----------- #
+
+hg38.knownToEnsembl.gz:
+	@echo 'GENCODE Version specific'
+	@echo 'Downloaded from: http://genome.ucsc.edu/cgi-bin/hgTables?db=hg38&hgta_track=wgEncodeGencodeV32'
+
+metadensity/hg38.knownToEnsembl.custom: hg38.knownToEnsembl.gz
+	bawk '{print $$3~6,$$2}' $< > $@
+
+metadensity/primary_assembly.transcript.gff3: metadensity/hg38.knownToEnsembl.custom metadensity/primary_assembly.annotation.gff3
+	/home/reference_data/software/Metadensity/scripts/gencode_canon_filtering.sh $^2 $<
+
+metadensity/hg38/gencode:
+	@echo 'Downloaded from https://www.dropbox.com/sh/hoya37n9pmuqd4l/AABBSpcpjFYIUFWMdIRuJtU4a?dl=0&preview=hg38.tar.gz'
+	@echo 'See reference: https://github.com/algaebrown/Metadensity#step-1-download-data-and-setup-paths-to-annotations-in-config'
+
+basic.annotation.exon.longest_or_not.bed: transcripts.longest.fa.gz basic.annotation.exon.bed
+	translate -a -v -e 0 -r <(zgrep '^>' $< | sed 's/^>//' | bawk '{print $$1,1}') 4 < $^2 > $@
+basic.annotation.exon.longest_or_not.ensg.bed: primary_assembly.annotation.ensg2enst.map basic.annotation.exon.longest_or_not.bed
+	translate -a -f 2 -r $< 4 < $^2 > $@
