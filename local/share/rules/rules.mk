@@ -447,7 +447,7 @@ mm9-blacklist.bed.gz:
 mm10-blacklist.v2.bed.gz:
 	curl -OJ https://raw.githubusercontent.com/Boyle-Lab/Blacklist/master/lists/mm10-blacklist.v2.bed.gz
 
-%.shuffle_blacklist.bed: gap.bed encode_blacklisted_regions.%.bed
+shuffle_blacklist.bed: gap.bed encode_blacklisted_regions.$(UCSC_VERSION).bed
 	cut -f -3 $^ | bedtools sort | bedtools merge > $@ 
 
 chrom.info.no_alt.%.shuffle_blacklist.bed: chrom.info.no_alt %.shuffle_blacklist.bed
@@ -620,5 +620,6 @@ metadensity/hg38/gencode:
 
 basic.annotation.exon.longest_or_not.bed: transcripts.longest.fa.gz basic.annotation.exon.bed
 	translate -a -v -e 0 -r <(zgrep '^>' $< | sed 's/^>//' | bawk '{print $$1,1}') 4 < $^2 > $@
+
 basic.annotation.exon.longest_or_not.ensg.bed: primary_assembly.annotation.ensg2enst.map basic.annotation.exon.longest_or_not.bed
 	translate -a -f 2 -r $< 4 < $^2 > $@
