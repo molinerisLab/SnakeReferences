@@ -357,6 +357,56 @@ ucsc_$(UCSC_VERSION).chrom.sizes:
 %.tss.longest_transcript.bed: transcripts.longest.fa.gz %.tss.bed
 	filter_1col 7 <(zgrep '^>' $< | sed 's/^>//' | cut -f 1) < $^2 | cut -f 1,2,3,4,5,6 > $@
 
+retained_intron_genes: basic.annotation.gtf
+	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns gene_id transcript_type | sed -e 's/gene_[a-z]\+\s//g; s/transcript_[a-z]\+\s//g' | tr -d "\"" | collapsesets 2 | bawk '$$2=="retained_intron"' > $@
+
+.DOC: retained_intron_genes
+	genes that have all transcripts marked as retained_intron
+
+basic.annotation.ensg2gene_symbol2biotype.retained_intron.map: retained_intron_genes basic.annotation.ensg2gene_symbol2biotype.map
+	translate -a -r -v -e "no_retained_intron" $< 1 < $^2 | bawk '{if($$4=="retained_intron")$$3="retained_intron"; print $$1~3}' > $@
+
+#chrom.info.alt: chrom.info
+#	perl -lne 'print; print if s/chr\w_([^_\s]+)\w*/\1\t/' $< > $@
+chrom.info.alt: chrom.info
+	perl -lne 'print; print if s/chr[^_]+_([^_\s]+)v(\d+)\w*/\1.\2/' $< > $@
+annotation.ensg2gene_symbol2biotype.map2: annotation.ensg2gene_symbol2biotype.map
+	bawk '{split($$1,a,"."); print a[1],$$2,$$3}' $< > $^2
+
+
+
+# genomic regions that are intronic, excluding the exonic portions inside introns
+%.annotation.non_redundant_introns.bed: %.annotation.transcript.merged.bed %.annotation.no_exons.bed
+	bedtools intersect -a $< -b $^2 > $@
+
+primary_assembly.annotation.ensg2enst2gene_symbol.map: primary_assembly.annotation.ensg2enst.map primary_assembly.annotation.ensg2gene_symbol2biotype.map
+	cat $< | translate -a -d -j $^2 1 | bawk '{print $$4,$$1,$$2,$$3}' > $@
+
+primary_assembly.ensg2gene_symbol2biotype2enst2transcript_name.map.gz: primary_assembly.annotation.gtf
+	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id transcript_type transcript_name gene_id gene_type gene_name | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" | gzip > $^2
+
+primary_assembly.annotation.biotype_%.bed: primary_assembly.annotation.bed primary_assembly.annotation.ensg2enst2gene_symbol.map
+	cat $< | translate -a $^2 4 | bawk '$$7=="$*"{print $$1~4,$$8~15}' > $@
+
+basic.annotation.enst2gene_biotype2gene_name2transcript_biotype.map: primary_assembly.annotation.gtf
+	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id gene_name transcript_type gene_type | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" > $@
+
+transcripts.txid.fa: transcripts.fa.gz
+	zcat $< | perl -pe 's/\|ENS.*// if m/^>/' > $@
+
+basic.annotation.exon.longest_or_not.bed: transcripts.longest.fa.gz basic.annotation.exon.bed
+	translate -a -v -e 0 -r <(zgrep '^>' $< | sed 's/^>//' | bawk '{print $$1,1}') 4 < $^2 > $@
+
+basic.annotation.exon.longest_or_not.ensg.bed: primary_assembly.annotation.ensg2enst.map basic.annotation.exon.longest_or_not.bed
+	translate -a -f 2 -r $< 4 < $^2 > $@
+primary_assembly.annotation.exon.longest_transcript.bed: transcripts.longest.fa.gz primary_assembly.annotation.exon.bed
+	filter_1col 4 <(zgrep '^>' $< | sed 's/^>//' | cut -f 1) < $^2 > $^3
+
+basic.annotation.longest_transcript.bed: basic.annotation.exon.longest_transcript.bed
+	bawk '{print $$8";"$$1";"$$6,$$2; print $$8";"$$1";"$$6,$$3}' $< | bsort -k1,1 | stat_base -g -l -b | tr ";" "\t" | bawk '{print $$2,$$4,$$5,$$1,$$3}' > $@
+
+basic.annotation.gene.bed: basic.annotation.gtf
+	bawk '$$3=="gene"' $< | gtf2tab gene_name | bawk '{print $$1,$$4,$$5,$$9,$$7}' | find_best 4 2 > $@
 
 
 basic.annotation.exon.longest_transcript.db: basic.annotation.exon.longest_transcript.bed
@@ -411,14 +461,6 @@ ensembl_mart.%.homolog.one2one_through_gene_name.gz: ensembl_mart.%.homolog.gz
 ensembl_mart.hsapiens.homolog.one2one_through_gene_name.gencode_name.gz: ensembl_mart.hsapiens.homolog.one2one_through_gene_name.gz basic.annotation.ensg2gene_symbol2biotype.map
 	zcat $< | translate -a -v -e NA <(bawk '{print $$gene_id,$$gene_name}' $^2 | perl -pe 's/\.\d+\t/\t/') 1 | gzip > $@
 
-gap.txt.gz:
-	wget -O $@ https://hgdownload.cse.ucsc.edu/goldenPath/$(UCSC_VERSION)/database/gap.txt.gz
-gap.bed: gap.txt.gz
-	zcat $< | cut -f 2-4,8 > $@
-
-%.tss.1500_500.bed: %.tss.bed chrom.info.alt
-	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
-
 cpgIslandtxt.gz:
 	wget -O $@ https://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_VERSION)/database/cpgIslandExt.txt.gz
 
@@ -430,6 +472,23 @@ hg18ToHg38.over.chain.gz:
 
 mm9ToMm10.over.chain.gz:
 	wget -O $@ 'https://hgdownload.soe.ucsc.edu/goldenPath/mm9/liftOver/$@'
+
+phastCons30way.bw:
+	wget -O $@ http://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_VERSION)/phastCons30way/$(UCSC_VERSION).phastCons30way.bw
+
+
+############################################
+#
+# Gap and blacklist
+#
+
+gap.txt.gz:
+	wget -O $@ https://hgdownload.cse.ucsc.edu/goldenPath/$(UCSC_VERSION)/database/gap.txt.gz
+gap.bed: gap.txt.gz
+	zcat $< | cut -f 2-4,8 > $@
+
+%.tss.1500_500.bed: %.tss.bed chrom.info.alt
+	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
 
 encode_blacklisted_regions.mm10.bed:
 	curl -OJ https://encode-public.s3.amazonaws.com/2016/10/16/4210cb5e-8d51-4766-8659-268953630e39/ENCFF547MET.bed.gz
@@ -453,44 +512,6 @@ shuffle_blacklist.bed: gap.bed encode_blacklisted_regions.$(UCSC_VERSION).bed
 chrom.info.no_alt.%.shuffle_blacklist.bed: chrom.info.no_alt %.shuffle_blacklist.bed
 	bedtools subtract -a <(bawk 'NR>1{print $$1,0,$$2}' $<) -b $^2 > $@
 
-retained_intron_genes: basic.annotation.gtf
-	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns gene_id transcript_type | sed -e 's/gene_[a-z]\+\s//g; s/transcript_[a-z]\+\s//g' | tr -d "\"" | collapsesets 2 | bawk '$$2=="retained_intron"' > $@
-
-.DOC: retained_intron_genes
-	genes that have all transcripts marked as retained_intron
-
-basic.annotation.ensg2gene_symbol2biotype.retained_intron.map: retained_intron_genes basic.annotation.ensg2gene_symbol2biotype.map
-	translate -a -r -v -e "no_retained_intron" $< 1 < $^2 | bawk '{if($$4=="retained_intron")$$3="retained_intron"; print $$1~3}' > $@
-
-#chrom.info.alt: chrom.info
-#	perl -lne 'print; print if s/chr\w_([^_\s]+)\w*/\1\t/' $< > $@
-chrom.info.alt: chrom.info
-	perl -lne 'print; print if s/chr[^_]+_([^_\s]+)v(\d+)\w*/\1.\2/' $< > $@
-annotation.ensg2gene_symbol2biotype.map2: annotation.ensg2gene_symbol2biotype.map
-	bawk '{split($$1,a,"."); print a[1],$$2,$$3}' $< > $^2
-
-phastCons30way.bw:
-	wget -O $@ http://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_VERSION)/phastCons30way/$(UCSC_VERSION).phastCons30way.bw
-
-
-# genomic regions that are intronic, excluding the exonic portions inside introns
-%.annotation.non_redundant_introns.bed: %.annotation.transcript.merged.bed %.annotation.no_exons.bed
-	bedtools intersect -a $< -b $^2 > $@
-
-primary_assembly.annotation.ensg2enst2gene_symbol.map: primary_assembly.annotation.ensg2enst.map primary_assembly.annotation.ensg2gene_symbol2biotype.map
-	cat $< | translate -a -d -j $^2 1 | bawk '{print $$4,$$1,$$2,$$3}' > $@
-
-primary_assembly.ensg2gene_symbol2biotype2enst2transcript_name.map.gz: primary_assembly.annotation.gtf
-	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id transcript_type transcript_name gene_id gene_type gene_name | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" | gzip > $^2
-
-primary_assembly.annotation.biotype_%.bed: primary_assembly.annotation.bed primary_assembly.annotation.ensg2enst2gene_symbol.map
-	cat $< | translate -a $^2 4 | bawk '$$7=="$*"{print $$1~4,$$8~15}' > $@
-
-basic.annotation.enst2gene_biotype2gene_name2transcript_biotype.map: primary_assembly.annotation.gtf
-	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id gene_name transcript_type gene_type | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" > $@
-
-transcripts.txid.fa: transcripts.fa.gz
-	zcat $< | perl -pe 's/\|ENS.*// if m/^>/' > $@
 
 # ------------------- #
 #  RefSeq annotation  #
@@ -621,16 +642,4 @@ metadensity/hg38/gencode:
 	@echo 'Downloaded from https://www.dropbox.com/sh/hoya37n9pmuqd4l/AABBSpcpjFYIUFWMdIRuJtU4a?dl=0&preview=hg38.tar.gz'
 	@echo 'See reference: https://github.com/algaebrown/Metadensity#step-1-download-data-and-setup-paths-to-annotations-in-config'
 
-basic.annotation.exon.longest_or_not.bed: transcripts.longest.fa.gz basic.annotation.exon.bed
-	translate -a -v -e 0 -r <(zgrep '^>' $< | sed 's/^>//' | bawk '{print $$1,1}') 4 < $^2 > $@
 
-basic.annotation.exon.longest_or_not.ensg.bed: primary_assembly.annotation.ensg2enst.map basic.annotation.exon.longest_or_not.bed
-	translate -a -f 2 -r $< 4 < $^2 > $@
-primary_assembly.annotation.exon.longest_transcript.bed: transcripts.longest.fa.gz primary_assembly.annotation.exon.bed
-	filter_1col 4 <(zgrep '^>' $< | sed 's/^>//' | cut -f 1) < $^2 > $^3
-
-basic.annotation.longest_transcript.bed: basic.annotation.exon.longest_transcript.bed
-	bawk '{print $$8";"$$1";"$$6,$$2; print $$8";"$$1";"$$6,$$3}' $< | bsort -k1,1 | stat_base -g -l -b | tr ";" "\t" | bawk '{print $$2,$$4,$$5,$$1,$$3}' > $@
-
-basic.annotation.gene.bed: basic.annotation.gtf
-	bawk '$$3=="gene"' $< | gtf2tab gene_name | bawk '{print $$1,$$4,$$5,$$9,$$7}' | find_best 4 2 > $@

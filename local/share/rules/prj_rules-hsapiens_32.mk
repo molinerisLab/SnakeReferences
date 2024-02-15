@@ -35,3 +35,9 @@ hisat2_index/GRCh38.primary_assembly.genome_tran.1.ht2: GRCh38.primary_assembly.
 #
 RepeatMasker-rm405-db20140131-hg38.fa.align.gz:
 	wget -O $@ "https://repeatmasker.org/genomes/hg38/RepeatMasker-rm405-db20140131/hg38.fa.align.gz"
+primary_assembly.annotation.exon.symbol_count: primary_assembly.annotation.exon.bed
+	cut -f 8 $< | symbol_count > $^2
+primary_assembly.annotation.exon.longest_transcript.lncRNAs.bed: primary_assembly.annotation.exon.longest_transcript.bed
+	grep lncRNA $< > $^2
+primary_assembly.annotation.exon.longest_transcript.protein_coding..bed: primary_assembly.annotation.exon.longest_transcript.bed
+	grep protein_coding $< > $^2

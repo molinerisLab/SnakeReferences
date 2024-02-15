@@ -19,4 +19,7 @@ repeat_rmsk.txt.gz: repeat_rmsk.bb
 	rm $@.tmp
 
 repeat_rmsk.ribosomal.bed: repeat_rmsk.txt.gz
-	bawk '$$13="rRNA" {print $$1~6}' $< > $@
+	bawk '$$13="rRNA" {print $$1~6,$$2,$$3,0,1,$$3-$$2",","0,"}' $< > $@
+
+rRNA.fa: ncbi_dataset/data/GCF_000317415.1/rna.fna
+	get_fasta -r 'rRNA$$' < $< > $@
