@@ -483,11 +483,14 @@ primary_assembly.annotation.ensg2enst2gene_symbol.map: primary_assembly.annotati
 primary_assembly.ensg2gene_symbol2biotype2enst2transcript_name.map.gz: primary_assembly.annotation.gtf
 	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id transcript_type transcript_name gene_id gene_type gene_name | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" | gzip > $^2
 
-primary_assembly.annotation.%.bed: primary_assembly.annotation.bed primary_assembly.annotation.ensg2enst2gene_symbol.map
+primary_assembly.annotation.biotype_%.bed: primary_assembly.annotation.bed primary_assembly.annotation.ensg2enst2gene_symbol.map
 	cat $< | translate -a $^2 4 | bawk '$$7=="$*"{print $$1~4,$$8~15}' > $@
 
 basic.annotation.enst2gene_biotype2gene_name2transcript_biotype.map: primary_assembly.annotation.gtf
 	grep -v '#' $< | awk '($$3=="transcript"){print}' | cut -f9 | sed 's/;\s/\t/g' | grep_columns transcript_id gene_name transcript_type gene_type | sed -e 's/transcript_[a-z]\+\s//g' -e 's/gene_[a-z]\+\s//g' | tr -d "\"" > $@
+
+transcripts.txid.fa: transcripts.fa.gz
+	zcat $< | perl -pe 's/\|ENS.*// if m/^>/' > $@
 
 # ------------------- #
 #  RefSeq annotation  #
@@ -597,7 +600,7 @@ MANE.GRCh38.v$(MANE_VERSION).refseq_genomic.gtf.gz:
 	wget 'https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_$(MANE_VERSION)/MANE.GRCh38.v$(MANE_VERSION).refseq_genomic.gtf.gz'
 
 MANE.GRCh38.v1.1.refseq_genomic.Symbol.tss.bed: MANE.GRCh38.v1.1.refseq_genomic.tss.bed entrez.gene_info.gz
-	sed "s/GeneID://" < $< | translate <(bawk '{print $$GeneID,$$Symbol}' $^2 ) 4 > $@
+	sed "s/GeneID://" < $< | translate <(bawk '{print $$GeneID,$$Symbol}' $^2 ) 4 | cut -f -6 | bedtools sort | uniq > $@
 
 
 # ----------- #
@@ -623,3 +626,11 @@ basic.annotation.exon.longest_or_not.bed: transcripts.longest.fa.gz basic.annota
 
 basic.annotation.exon.longest_or_not.ensg.bed: primary_assembly.annotation.ensg2enst.map basic.annotation.exon.longest_or_not.bed
 	translate -a -f 2 -r $< 4 < $^2 > $@
+primary_assembly.annotation.exon.longest_transcript.bed: transcripts.longest.fa.gz primary_assembly.annotation.exon.bed
+	filter_1col 4 <(zgrep '^>' $< | sed 's/^>//' | cut -f 1) < $^2 > $^3
+
+basic.annotation.longest_transcript.bed: basic.annotation.exon.longest_transcript.bed
+	bawk '{print $$8";"$$1";"$$6,$$2; print $$8";"$$1";"$$6,$$3}' $< | bsort -k1,1 | stat_base -g -l -b | tr ";" "\t" | bawk '{print $$2,$$4,$$5,$$1,$$3}' > $@
+
+basic.annotation.gene.bed: basic.annotation.gtf
+	bawk '$$3=="gene"' $< | gtf2tab gene_name | bawk '{print $$1,$$4,$$5,$$9,$$7}' | find_best 4 2 > $@
