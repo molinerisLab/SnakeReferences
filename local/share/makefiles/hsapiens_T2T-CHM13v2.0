@@ -12,3 +12,14 @@ include rules.mk
 
 entrez.gene_info.gz: 
 	wget -O $@ https://ftp.ncbi.nih.gov/gene/DATA/GENE_INFO/Mammalia/Homo_sapiens.gene_info.gz
+
+T2T-CHM13v2.0.genome_GFF.zip:
+	wget -c -O $@ 'https://api.ncbi.nlm.nih.gov/datasets/v2alpha/genome/accession/GCF_009914755.1/download?include_annotation_type=GENOME_GFF'
+	
+T2T-CHM13v2.0.genome_fasta.zip:
+	wget -c -O $@ 'https://api.ncbi.nlm.nih.gov/datasets/v2alpha/genome/accession/GCF_009914755.1/download?include_annotation_type=GENOME_FASTA'
+
+GCF_009914755.1_T2T-CHM13v2.0.genome.fa: T2T-CHM13v2.0.genome_fasta.zip
+	unzip -p $< ncbi_dataset/data/GCF_009914755.1/GCF_009914755.1_T2T-CHM13v2.0_genomic.fna > $@
+
+
