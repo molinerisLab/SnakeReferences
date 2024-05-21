@@ -1,0 +1,1 @@
+../../../local/share/rules/prj_rules-hsapiens_32_custom.mk
