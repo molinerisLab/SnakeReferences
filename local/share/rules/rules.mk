@@ -165,11 +165,11 @@ star.primary-assembly_GTF_FA.done: $(GENOME_VERSION).primary_assembly.star_index
 	bawk '$$3=="transcript"' $< | grep "appris_principal" > $@
 
 ## bwa index
-bwa/GRCm38.primary_assembly.genome.fa.sa: GRCm38.primary_assembly.genome.fa
+bwa/%.primary_assembly.genome.fa.sa: %.primary_assembly.genome.fa
 	mkdir -p $$(dirname $@);\
 	condactivate; \
-	cd $@;\
-	bwa index $<; \
+	cd $$(dirname $@);\
+	bwa index -a bwtsw $<; \
 	link_install ../$< $<
 
 %.bed: %.gtf
@@ -642,4 +642,11 @@ metadensity/hg38/gencode:
 	@echo 'Downloaded from https://www.dropbox.com/sh/hoya37n9pmuqd4l/AABBSpcpjFYIUFWMdIRuJtU4a?dl=0&preview=hg38.tar.gz'
 	@echo 'See reference: https://github.com/algaebrown/Metadensity#step-1-download-data-and-setup-paths-to-annotations-in-config'
 
+%.dict: %.fa
+	gatk CreateSequenceDictionary -R $<
 
+basic.annotation.tss.longest_transcript.1500_500.bed: basic.annotation.tss.longest_transcript.bed chrom.info.no_alt
+	bedtools slop -l 1500 -r 500 -s -i $< -g $^2 > $@
+
+basic.annotation.gene.bed: basic.annotation.gtf
+	bawk '$$3=="gene"' $< | sed 's/;\s/\t/g' | cut -f1,4,5,11 | sed 's/gene_name "//' | tr -d '"' > $@
