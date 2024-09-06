@@ -182,3 +182,18 @@ rule star_index:
 		mkdir -p $(dirname {output});\
 		STAR --runThreadN {threads} --runMode genomeGenerate --genomeDir $(dirname {output}) --genomeFastaFiles {input.genome} --sjdbGTFfile {input.annot} --sjdbOverhang {config[STAR_sjdbOverhang]}
 	"""
+
+#baw/GRCh38.p14.primary_assembly.genome.bwtsw.sa
+rule bwa_index:
+    input:
+        "{genome}.fa",
+    output:
+        idx=multiext("bwa/{genome}.{alg}", ".amb", ".ann", ".bwt", ".pac", ".sa"),
+    log:
+        "bwa/{genome}.{alg}.log",
+    #conda:
+    #    config['PRJ_ROOT']+"/local/env/bwa.yaml"
+    params:
+        extra=lambda w: f"-a {w.alg}",
+    wrapper:
+        "v4.3.0/bio/bwa/index"

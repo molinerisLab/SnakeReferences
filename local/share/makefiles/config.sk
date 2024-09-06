@@ -1,2 +1,2 @@
 
-BIT_PRJ_ROOT=os.environ.get("BIT_PRJ_ROOT",config["BIT_PRJ_ROOT"])
+PRJ_ROOT=os.environ.get("PRJ_ROOT")#,config["PRJ_ROOT"])

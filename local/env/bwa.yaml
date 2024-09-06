@@ -1,0 +1,8 @@
+name: bwa
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - bwa=0.7.15
+#prefix: /home/fferrero/.conda/envs/smcounter2

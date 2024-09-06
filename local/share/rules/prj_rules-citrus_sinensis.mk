@@ -1,5 +1,8 @@
-GCF_000317415.1_Csi_valencia_1.0.genome.fa.gz:
-	wget -O $@ https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/317/415/GCF_000317415.1_Csi_valencia_1.0/GCF_000317415.1_Csi_valencia_1.0_genomic.fna.gz: GCF_000317415.1_Csi_valencia_1.0_genome.fa.gz
+#GCF_000317415.1_Csi_valencia_1.0.genome.fa.gz:
+#	wget -O $@ https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/317/415/GCF_000317415.1_Csi_valencia_1.0/GCF_000317415.1_Csi_valencia_1.0_genomic.fna.gz: GCF_000317415.1_Csi_valencia_1.0_genome.fa.gz
+
+CP015278_1.fa:
+	wget -O CP015278_1.fa 'https://www.ncbi.nlm.nih.gov/sviewer/viewer.cgi?tool=portal&save=file&log$=seqview&db=nuccore&report=fasta&id=1215807418&extrafeat=null&conwithfeat=on&hide-cdd=on&ncbi_phid=CE8D9073663219110000000006F305FC'
 
 primary_assembly.annotation.gtf.gz:
 	wget -O $@ https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/317/415/GCF_000317415.1_Csi_valencia_1.0/GCF_000317415.1_Csi_valencia_1.0_genomic.gtf.gz: primary_assembly.annotation.gtf.gz
