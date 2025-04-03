@@ -176,9 +176,21 @@ rule star_index:
 		genome=config["GENOME_VERSION"]+".primary_assembly.genome.fa",
 		annot="primary_assembly.annotation.gtf"
 	output:
-		config["GENOME_VERSION"]+".primary_assembly.star_index/"+config["STAR_VERSION"]+"/SA"
+		config["GENOME_VERSION"]+".primary_assembly.star_index/{STAR_VERSION}/SA"
 	threads: 12
 	shell:"""
+		#STAR_VERSION=$(STAR --version 2>/dev/null);\
+		#REQUIRED_VERSION={wildcards.STAR_VERSION};\
+		#if [ -z "$STAR_VERSION" ]; then\
+		#  echo "STAR is not installed or not in PATH"\
+		#  exit 1\
+		#fi\
+		#if [ "$STAR_VERSION" == "$REQUIRED_VERSION" ]; then\
+		#  echo "STAR version is exactly $REQUIRED_VERSION"\
+		#else\
+		#  echo "STAR version is $STAR_VERSION, required is $REQUIRED_VERSION"\
+		#  exit 1\
+		#fi\
 		mkdir -p $(dirname {output});\
 		STAR --runThreadN {threads} --runMode genomeGenerate --genomeDir $(dirname {output}) --genomeFastaFiles {input.genome} --sjdbGTFfile {input.annot} --sjdbOverhang {config[STAR_sjdbOverhang]}
 	"""
