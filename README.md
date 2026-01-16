@@ -1,6 +1,10 @@
-```
-git clone git@bitbucket.org:irccit/gencode.git gencode
-docker run --rm -it -u `id -u`:`id -g` -v gencode:/opt/bioinfotree/task/genocde/ imolineris/bit:wip-rnaseq.0.4
-cd /opt/bioinfotree/task/genocde/datastet/<SPECIES>/<VERSION>
-bmake CORES=12 GRC<version>.primary_assembly.star_index/`STAR --version`/SA
-```
+# 🐍📒 SnakeReferences 
+A Snakemake pipeline for downloading genomic references and generating indices for [[SnakeRNASeq](https://github.com/molinerisLab/snakeRnaSeq/tree/develop)].
+
+
+--- 
+
+## 📖 Overview
+SnakeReferences is a utility repository designed to decouple the "setup" phase from the "analysis" phase of RNA-Seq workflows.
+
+Processing RNA-Seq data requires heavy computational resources to build aligner indices (STAR, BWA, Kallisto) and download large reference files (FASTA, GTF). Instead of running these steps every time you analyze a new sample, SnakeReferences runs once to build a stable, versioned reference database.
