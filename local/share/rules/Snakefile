@@ -1,3 +1,20 @@
+#       _______..__   __.      ___       __  ___  _______ .______       _______  _______  _______ .______       _______ .__   __.   ______  _______     _______.
+#      /       ||  \ |  |     /   \     |  |/  / |   ____||   _  \     |   ____||   ____||   ____||   _  \     |   ____||  \ |  |  /      ||   ____|   /       |
+#     |   (----`|   \|  |    /  ^  \    |  '  /  |  |__   |  |_)  |    |  |__   |  |__   |  |__   |  |_)  |    |  |__   |   \|  | |  ,----'|  |__     |   (----`
+#      \   \    |  . `  |   /  /_\  \   |    <   |   __|  |      /     |   __|  |   __|  |   __|  |      /     |   __|  |  . `  | |  |     |   __|     \   \    
+#  .----)   |   |  |\   |  /  _____  \  |  .  \  |  |____ |  |\  \----.|  |____ |  |     |  |____ |  |\  \----.|  |____ |  |\   | |  `----.|  |____.----)   |   
+#  |_______/    |__| \__| /__/     \__\ |__|\__\ |_______|| _| `._____||_______||__|     |_______|| _| `._____||_______||__| \__|  \______||_______|_______/    
+#                                                                                                                                                             
+#
+#                                                                        ,MMM8&&&.
+#                                                                   _...MMMMM88&&&&..._
+#                                                                .::'''MMMMM88&&&&&&'''::.
+#                                                               ::     MMMMM88&&&&&&     ::
+#                                                               '::....MMMMM88&&&&&&....::'
+#                                                                  `''''MMMMM88&&&&''''`
+#                                                                        'MMM8&&&'
+
+
 from marshal import version
 import os
 
@@ -8,6 +25,7 @@ if os.path.exists("prj_Snakefile"):
 	include: "prj_Snakefile"
 
 FTP_PREFIX="http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_" + config["SPECIES"] + "/release_"+ config["VERSION"] +"/"
+
 
 
 rule all:
@@ -47,9 +65,9 @@ rule all:
 # Generate the zipped file
 rule wget_fa_gz:
     output:
-        config["GENOME_VERSION"]+".primary_assembly.genome.fa.gz"
+        config["GENOME_ASSEMBLY"]+".primary_assembly.genome.fa.gz"
     shell:
-        "wget -O {output} -c "+FTP_PREFIX+config["GENOME_VERSION"]+".primary_assembly.genome.fa.gz"
+        "wget -O {output} -c "+FTP_PREFIX+config["GENOME_ASSEMBLY"]+".primary_assembly.genome.fa.gz"
 
 # Unzip the file
 rule gunzip_fa:
@@ -62,38 +80,20 @@ rule gunzip_fa:
 
 
 # Generate this file : $(HSAPIENS_VERSION)/basic.annotation.gtf.gz and $(MMUSCULUS_VERSION)/basic.annotation.gtf.gz
+# ...existing code...
+
 rule annotation:
     output:
         "{annotation}.gtf.gz"
+    params:
+        ftp_prefix = FTP_PREFIX,
+        version = config["VERSION"]
     shell:
-        "wget -O {output} -c "+FTP_PREFIX+"gencode.v"+config["VERSION"]+".{annotation}.gtf.gz"
+        """
+        wget -O {output} -c {params.ftp_prefix}gencode.v{params.version}.{wildcards.annotation}.gtf.gz
+        """
 
-# Generate this file :$(HSAPIENS_VERSION)/rseqc.HouseKeepingGenes.bed.gz and $(MMUSCULUS_VERSION)/rseqc.HouseKeepingGenes.bed.gz
-#rule reseqc_HouseKeepingGenes:
-#    input:
-#        "../../../local/share/data/rseqc.HouseKeepingGenes."+config["GENOME_VERSION"]+".bed.gz"
-#    output:
-#        "rseqc.HouseKeepingGenes.bed.gz"
-#    shell:
-#        "cp {input} {output}"
-
-
-# Generate this file : $(HSAPIENS_VERSION)/primary_assembly.annotation.rRNA_complete.bed and $(MMUSCULUS_VERSION)/primary_assembly.annotation.rRNA_complete.bed
-# repeat_rmsk.txt.gz:
-# 	wget -O $@ http://hgdownload.soe.ucsc.edu/goldenPath/$(UCSC_VERSION)/database/rmsk.txt.gz
-#
-# repeat_rmsk.ribosomal.bed: repeat_rmsk.txt.gz
-# 	bawk '$$13=="rRNA" {print $$6,$$7,$$8,$$11,$$2,$$10}' $< \
-# 	| perl -lane 'if($$F[0]=~m/_/){$$chr=shift(@F); $$chr=~m/chr[^_]+_([^_]+)_?/; $$chr=$$1; $$chr=~s/v(\d+)$$/.\1/; $$_=$$chr."\t".join("\t",@F);} print ' \
-# 	| bawk '{print $$0,$$2,$$3,0,1,$$3-$$2",",0","}' > $@                  * to bed12*
-#
-# %.annotation.rRNA.bed: %.annotation.gtf
-# 	perl -lne 'print if m/gene_type "rRNA"/ or m/gene_type "Mt_rRNA"/ or m/gene_type "Mt_tRNA"/' $< | gtf2bed_Aronesty - > $@
-#
-# %.annotation.rRNA_complete.bed: %.annotation.rRNA.bed repeat_rmsk.ribosomal.bed
-# 	bsort -k1,1 -k2,2n $^ >$@
-
-rule repeat_rms_txt_gz: #This rule work
+rule repeat_rms_txt_gz: 
     output:
         "repeat_rmsk.txt.gz"
     shell:
@@ -140,14 +140,8 @@ rule annotation_rRNA_complete_bed:
 
 
 
-# Generate this file :$(BIOINFO_REFERENCE_ROOT)/ucsc/hsapiens/hg38_20180212/genome_chr and $(BIOINFO_REFERENCE_ROOT)/ucsc/mmusculus/mm10_20180212/genome_chr
-#rule genome_chr:
 
-# Generate this file :$(HSAPIENS_VERSION)/repeat_rmsk.bed.gz and $(MMUSCULUS_VERSION)/repeat_rmsk.bed.gz
-# repeat_rmsk.bed.gz: repeat_rmsk.txt.gz
-# 	bawk '{print $$genoName,$$genoStart,$$genoEnd,$$repName ";" $$repFamily ";" $$repClass,$$swScore,$$strand}' $< | gzip > $@
-
-rule repeat_rmsk_bed_gz: #This rule wor with awk
+rule repeat_rmsk_bed_gz:
     input:
         "repeat_rmsk.txt.gz"
     output:
@@ -169,7 +163,7 @@ rule star_index:
 		STAR --runThreadN {threads} --runMode genomeGenerate --genomeDir $(dirname {output}) --genomeFastaFiles {input.genome} --sjdbGTFfile {input.annot} --sjdbOverhang {config[STAR_sjdbOverhang]}
 	"""
 
-#baw/GRCh38.p14.primary_assembly.genome.bwtsw.sa
+
 rule bwa_index:
     input:
         "{genome}.fa",
@@ -177,8 +171,6 @@ rule bwa_index:
         idx=multiext("bwa/{genome}.{alg}", ".amb", ".ann", ".bwt", ".pac", ".sa"),
     log:
         "bwa/{genome}.{alg}.log",
-    #conda:
-    #    config['PRJ_ROOT']+"/local/env/bwa.yaml"
     params:
         extra=lambda w: f"-a {w.alg}",
     wrapper:
@@ -219,3 +211,264 @@ rule reseqc_HouseKeepingGenes:
         "rseqc.HouseKeepingGenes.bed.gz"
     shell:
         "cp {input} {output}"
+
+rule gencode_transcripts_fa:
+    output:
+        "gencode.v{version}.transcripts.fa.gz"
+    params:
+        ftp_prefix = FTP_PREFIX,
+        version = config["VERSION"]
+    shell:
+        """
+        wget -O {output} -c {params.ftp_prefix}gencode.v{params.version}.transcripts.fa.gz
+        """
+
+
+# ------------------ #
+#  Salmon reference  #
+# ------------------ #
+
+rule generate_decoys:
+    input:
+        "{prefix}.primary_assembly.genome.fa.gz"
+    output:
+        "{prefix}.decoys.txt"
+    shell:
+        """
+        zcat {input} | grep "^>" | cut -d " " -f 1 | sed 's/>//g' > {output}
+        """
+
+rule generate_gentrome:
+    input:
+        transcripts = "transcripts.fa.gz",
+        genome = "{prefix}.primary_assembly.genome.fa.gz"
+    output:
+        "{prefix}.gentrome.fa.gz"
+    shell:
+        "cat {input.transcripts} {input.genome} > {output}"
+
+
+rule salmon_index_with_decoys:
+    input:
+        gentrome = "{prefix}.gentrome.fa.gz",
+        decoys = "{prefix}.decoys.txt"
+    output:
+        "{prefix}_salmon_index/pos.bin"
+    params:
+      index_dir = lambda wildcards, output: os.path.dirname(output[0])
+    threads: 8 
+    shell:
+        """
+        salmon index \
+            -t {input.gentrome} \
+            -d {input.decoys} \
+            -p {threads} \
+            -i {params.index_dir} \
+            --gencode
+        """
+
+
+rule salmon_index_no_decoy:
+    input:
+        "transcripts.fa.gz"
+    output:
+        "salmon_index_no_decoy/pos.bin"
+    params:
+        index_dir = "salmon_index_no_decoy"
+    threads: 8 
+    shell:
+        """
+        salmon index \
+            -p {threads} \
+            -t {input} \
+            -i {params.index_dir}
+        """
+
+
+rule make_blast_db:
+    input:
+        "{prefix}.fa"
+    output:
+        multiext("{prefix}.fa", ".nsq", ".nin", ".nhr")
+    shell:
+        "makeblastdb -in {input} -dbtype nucl"
+
+# ---------------- #
+#  RSEM reference  #
+# ---------------- #
+STAR_PATH= "/sto1/ref/miniconda2/envs/bit_rnaseq_3/bin/"
+rule rsem_prepare_reference:
+    input:
+        gtf = "primary_assembly.annotation.gtf",
+        fasta = f"{config['GENOME_VERSION']}.primary_assembly.genome.fa"
+    output:
+        multiext(f"RSEM/{config['GENOME_VERSION']}.primary_assembly.star_index.rsem_ref",
+                 ".grp", 
+                 ".ti", 
+                 ".transcripts.fa", 
+                 ".seq", 
+                 ".idx.fa", 
+                 ".n2g.idx.fa") 
+    params:
+        star_path = STAR_PATH,
+        output_prefix = f"RSEM/{config['GENOME_VERSION']}.primary_assembly.star_index.rsem_ref"
+    threads: 8
+    shell:
+        """
+
+        mkdir -p $(dirname {params.output_prefix})
+        rsem-prepare-reference \
+            --gtf {input.gtf} \
+            --star \
+            --star-path {params.star_path} \
+            -p {threads} \
+            {input.fasta} \
+            {params.output_prefix}
+        """
+
+
+# ------------------ #
+#  DEXSeq reference  #
+# ------------------ #
+
+DAXSEQ_PATH = "/sto1/ref/miniconda2/envs/isoFarm_Env/lib/R/library/DEXSeq/python_scripts"
+ENSEMBL_RELEASE = "14"
+rule download_ensembl_gtf:
+    output:
+        f"Homo_sapiens.GRCh38.{ENSEMBL_RELEASE}.gtf.gz"
+    params:
+        release = ENSEMBL_RELEASE
+    shell:
+        "wget 'https://ftp.ensembl.org/pub/release-{params.release}/gtf/homo_sapiens/Homo_sapiens.GRCh38.{params.release}.gtf.gz' -O {output}"
+
+rule prepare_dexseq_annotation:
+    input:
+        gtf = f"Homo_sapiens.GRCh38.{ENSEMBL_RELEASE}.gtf.gz"
+    output:
+        gff = f"Homo_sapiens.GRCh38.{ENSEMBL_RELEASE}.gff"
+    params:
+        daxseq_path = DAXSEQ_PATH
+    # If you have the env YAML file, uncomment the line below and run with --use-conda
+    # conda: "isoFarm_Env" 
+    shell:
+        r"""
+        # 1. Run the python script using process substitution to unzip on the fly
+        python {params.daxseq_path}/dexseq_prepare_annotation.py \
+            --aggregate no \
+            <(zcat {input.gtf}) \
+            {output.gff}.tmp
+
+        # 2. Add 'chr' prefix using bawk and save to final output
+        bawk '{{print "chr"$0}}' {output.gff}.tmp > {output.gff}
+
+        # 3. Clean up the manual temp file (optional if not using temp() directive)
+        rm {output.gff}.tmp
+        """
+
+
+
+# -------------- #
+#  MANE Project  #
+# -------------- #
+MANE_VERSION = config.get("MANE_VERSION", "1.0")
+rule download_mane_ensembl:
+    output:
+        f"MANE.GRCh38.v{MANE_VERSION}.ensembl_genomic.gtf.gz"
+    shell:
+        "wget -O {output} 'https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_{MANE_VERSION}/MANE.GRCh38.v{MANE_VERSION}.ensembl_genomic.gtf.gz'"
+
+rule download_mane_refseq:
+    output:
+        f"MANE.GRCh38.v{MANE_VERSION}.refseq_genomic.gtf.gz"
+    shell:
+        "wget -O {output} 'https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_{MANE_VERSION}/MANE.GRCh38.v{MANE_VERSION}.refseq_genomic.gtf.gz'"
+
+rule mane_refseq_symbol_tss_bed:
+    input:
+        tss_bed = f"MANE.GRCh38.v{MANE_VERSION}.refseq_genomic.tss.bed",
+        gene_info = "entrez.gene_info.gz"
+    output:
+        f"MANE.GRCh38.v{MANE_VERSION}.refseq_genomic.Symbol.tss.bed"
+    shell:
+        r"""
+        sed "s/GeneID://" < {input.tss_bed} \
+        | translate <(bawk '{{print $GeneID,$Symbol}}' {input.gene_info}) 4 \
+        | cut -f -6 | bedtools sort | uniq > {output}
+        """
+
+# ----------- #
+# Metadensity #
+# ----------- #
+
+rule download_knownToEnsembl:
+    output:
+        "hg38.knownToEnsembl.gz"
+    shell:
+        # Downloading directly. If you prefer the manual echo method, comment out wget.
+        "wget -O {output} 'http://genome.ucsc.edu/cgi-bin/hgTables?db=hg38&hgta_track=wgEncodeGencodeV32'"
+
+
+rule custom_knownToEnsembl:
+    input:
+        "hg38.knownToEnsembl.gz"
+    output:
+        "metadensity/hg38.knownToEnsembl.custom"
+    shell:
+        r"""
+        bawk '{{print $3~6,$2}}' {input} > {output}
+        """
+
+
+rule filter_primary_assembly:
+    input:
+        custom = "metadensity/hg38.knownToEnsembl.custom",
+        annotation = "metadensity/primary_assembly.annotation.gff3"
+    output:
+        "metadensity/primary_assembly.transcript.gff3"
+    shell:
+        "/home/reference_data/software/Metadensity/scripts/gencode_canon_filtering.sh {input.annotation} {input.custom}"
+
+
+rule download_gencode_manual:
+    output:
+        directory("metadensity/hg38/gencode")
+    shell:
+        """
+        mkdir -p {output}
+        echo 'Downloaded from https://www.dropbox.com/sh/hoya37n9pmuqd4l/AABBSpcpjFYIUFWMdIRuJtU4a?dl=0&preview=hg38.tar.gz' > {output}/README.txt
+        echo 'See reference: https://github.com/algaebrown/Metadensity#step-1-download-data-and-setup-paths-to-annotations-in-config' >> {output}/README.txt
+        """
+
+
+rule create_sequence_dictionary:
+    input:
+        "{prefix}.fa"
+    output:
+        "{prefix}.dict"
+    shell:
+        "gatk CreateSequenceDictionary -R {input}"
+
+
+rule bedtools_slop:
+    input:
+        bed = "basic.annotation.tss.longest_transcript.bed",
+        chrom_info = "chrom.info.no_alt"
+    output:
+        "basic.annotation.tss.longest_transcript.1500_500.bed"
+    shell:
+        "bedtools slop -l 1500 -r 500 -s -i {input.bed} -g {input.chrom_info} > {output}"
+
+
+rule create_gene_bed:
+    input:
+        "basic.annotation.gtf"
+    output:
+        "basic.annotation.gene.bed"
+    shell:
+        r"""
+        bawk '{{if ($3=="gene") print}}' {input} | \
+        sed 's/;\s/\t/g' | \
+        cut -f1,4,5,11 | \
+        sed 's/gene_name "//' | \
+        tr -d '"' > {output}
+        """
