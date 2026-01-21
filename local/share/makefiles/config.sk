@@ -1,2 +1,1 @@
-
 PRJ_ROOT=os.environ.get("PRJ_ROOT")#,config["PRJ_ROOT"])
