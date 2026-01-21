@@ -53,7 +53,8 @@ rule all:
     "primary_assembly.annotation.gtf.gz",
     "rseqc.HouseKeepingGenes.bed.gz",
     "primary_assembly.annotation.rRNA_complete.bed",
-    config["GENOME_ASSEMBLY"]+".primary_assembly.star_index/"+config["STAR_VERSION"]+"/SA"
+    config["GENOME_ASSEMBLY"]+".primary_assembly.star_index/"+config["STAR_VERSION"]+"/SA", 
+    "kallisto_index/transcripts.idx"
 
 
 """
@@ -513,3 +514,5 @@ rule build_kallisto_index:
             -i {output} \
             {input.transcripts}
         """
+
+
