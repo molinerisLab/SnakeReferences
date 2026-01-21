@@ -201,7 +201,7 @@ def get_rseqc_url(version):
     # Map wildcards to URL logic
     if version in ["GRCh38", "hg38"]:
         return f"{base}/Human_Homo_sapiens/hg38.HouseKeepingGenes.bed.gz/download"
-    elif version in ["GRCm38", "mm10"]:
+    elif version in ["GRCm39", "mm10"]:
         return f"{base}/Mouse_Mus_musculus/mm10.HouseKeepingGenes.bed.gz/download"
     else:
         raise ValueError(f"Unknown version: {version}")
