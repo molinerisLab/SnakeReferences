@@ -347,6 +347,7 @@ rule rsem_prepare_reference:
 # ------------------ #
 #  DEXSeq reference  #
 # ------------------ #
+#TODO: if mmusculus, change the path to the correct one
 
 DAXSEQ_PATH = "/sto1/ref/miniconda2/envs/isoFarm_Env/lib/R/library/DEXSeq/python_scripts"
 ENSEMBL_RELEASE = "14"
@@ -506,7 +507,6 @@ rule build_kallisto_index:
         transcripts= f"gencode.v{config['VERSION']}.transcripts.fa"
     output:
         f"kallisto_index/transcripts.idx"
-    conda: "transcript_env.yaml"
     shell:
         """
         mkdir -p kallisto_index

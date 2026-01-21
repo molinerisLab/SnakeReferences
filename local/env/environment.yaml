@@ -1,8 +1,15 @@
 name: SnakeReferences
 channels:
   - bioconda
+  - molinerislab
 dependencies:
+  - bawk
+  - bwa
+  - bedtools
   - bowtie2
+  - curl
+  - dap
+  - molinerislab::bsort
   - htslib
   - kallisto 
   - pandas
