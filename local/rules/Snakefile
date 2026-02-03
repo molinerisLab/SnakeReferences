@@ -34,6 +34,7 @@ from marshal import version
 import os
 
 configfile: "config.yaml"
+container: "library://aleone/mycontainers/snakernaseq:1.0"
 include: "config.sk"
 
 if os.path.exists("prj_Snakefile"):
