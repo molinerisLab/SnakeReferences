@@ -34,7 +34,8 @@ from marshal import version
 import os
 
 configfile: "config.yaml"
-container: "library://aleone/mycontainers/snakernaseq:1.0"
+container: "../../../../snakeRnaSeq/dataset/v1/.snakemake/singularity/4507de8f548b4e6b210c605d3e2d58d6.simg"
+#container: "library://aleone/mycontainers/snakernaseq:1.0"
 include: "config.sk"
 
 if os.path.exists("prj_Snakefile"):
@@ -171,11 +172,11 @@ rule repeat_rmsk_bed_gz:
 
 rule star_index:
 	input:
-		genome=config["GENOME_ASSEMBLY"]+".primary_assembly.genome.fa",
-		annot="primary_assembly.annotation.gtf"
+		genome=config["GENOME_ASSEMBLY"]+"primary_assembly.genome.fa",
+		annot="combined_annotation_H_M.gtf"
 	output:
 		config["GENOME_ASSEMBLY"]+".primary_assembly.star_index/"+config["STAR_VERSION"]+"/SA"
-	threads: 12
+	threads: 6
 	shell:"""
 		mkdir -p $(dirname {output});\
 		STAR --runThreadN {threads} --runMode genomeGenerate --genomeDir $(dirname {output}) --genomeFastaFiles {input.genome} --sjdbGTFfile {input.annot} --sjdbOverhang {config[STAR_sjdbOverhang]}
@@ -517,3 +518,85 @@ rule build_kallisto_index:
         """
 
 
+##################
+# M_H_Genome_combined
+##################
+
+
+rule relabel_hsapiens_genome:
+	input:
+		config["BIT_PRJ_ROOT"]+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/"+config["GENOME_HSAPIENS_VERSION"]+".primary_assembly.genome.fa"
+	output:
+		"relabeled_hsapiens_genome.fa"
+	shell:"""
+		cat {input} | perl -pe 's/^>(\S+).*/>H$1/' > {output}
+	"""
+
+rule relabeled_mmusculus_genome:
+	input:
+		config["BIT_PRJ_ROOT"]+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/"+config["GENOME_MMUSCULUS_VERSION"]+".primary_assembly.genome.fa"
+	output:
+		"relabeled_mmusculus_genome.fa"
+	shell:"""
+		cat {input} | perl -pe 's/^>([^\s]+).*/>M$1/' > {output}
+	"""
+
+rule combine_genome:
+	input:
+		h="relabeled_hsapiens_genome.fa",
+		m="relabeled_mmusculus_genome.fa"
+	output:
+		config["GENOME_HSAPIENS_VERSION"]+"_"+config["GENOME_MMUSCULUS_VERSION"]+"primary_assembly.genome.fa"
+	shell:"""
+		cat {input.h} {input.m} > {output}
+	"""
+
+ruleorder: combine_gtf > annotation
+
+rule combine_gtf:
+	input:
+		h=config["BIT_PRJ_ROOT"]+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/primary_assembly.annotation.gtf",
+		m=config["BIT_PRJ_ROOT"]+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/primary_assembly.annotation.gtf"
+	output:
+		"combined_annotation_H_M.gtf.gz"
+	shell:"""
+		( cat {input.h} | perl -pe 'if(!m/^#/){{$_="H".$_; s/gene_name "/gene_name "H_/}}' ;\
+	  	  cat {input.m} | perl -pe 'if(!m/^#/){{$_="M".$_; s/gene_name "/gene_name "M_/}}' ;\
+		) | gzip > {output}
+	"""
+
+
+rule combine_HouseKeepingGenes:
+	input:
+		h=config["BIT_PRJ_ROOT"]+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/rseqc.HouseKeepingGenes.bed.gz",
+		m=config["BIT_PRJ_ROOT"]+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/rseqc.HouseKeepingGenes.bed.gz"
+	output:
+		"rseqc.HouseKeepingGenes.bed.gz"
+	shell:"""
+		( zcat {input.h} | perl -pe '$_="H".$_ if !m/^#/';\
+		  zcat {input.m} | perl -pe '$_="M".$_ if !m/^#/'; )  | gzip > {output}
+	"""
+
+
+rule combine_annotation_rRNA_complete:
+	input:
+		h=config["BIT_PRJ_ROOT"]+"/dataset/hsapiens/" +config["HSAPIENS_VERSION"]+"{annotation}.rRNA_complete.bed",
+		m=config["BIT_PRJ_ROOT"]+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"{annotation}.rRNA_complete.bed"
+	output:
+		"{annotation}.rRNA_complete.bed"
+	shell:"""
+		( cat {input.h} | perl -pe '$_="H".$_ if !m/^#/';\
+		  cat {input.m} | perl -pe '$_="M".$_ if !m/^#/'; ) > $@
+	"""
+
+rule combine_repat:
+	input:
+		h=config["BIT_PRJ_ROOT"]+"/dataset/hsapiens/"+config["HSAPIENS_VERSION"]+"/repeat_rmsk.bed.gz",
+		m=config["BIT_PRJ_ROOT"]+"/dataset/mmusculus/"+config["MMUSCULUS_VERSION"]+"/repeat_rmsk.bed.gz"
+	output:
+		"repeat_rmsk.bed.gz"
+	shell:"""
+		( zcat {input.h} | perl -pe '$_="H".$_ if !m/^#/';\
+	 	  zcat {input.m} | perl -pe '$_="M".$_ if !m/^#/'; \
+		) | bsort -k1,1 -k2,2n -S5% | gzip > {output}
+	"""

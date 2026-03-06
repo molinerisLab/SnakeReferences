@@ -7,7 +7,7 @@ ENSEMBL_ARCHIVE?=aug2020
 SLIDING_WINDOW_W?=100000
 SLIDING_WINDOW_STEP?=50
 
-STAR_VERSION?=$(shell STAR --version)
+STAR_VERSION?="2.7.11b"
 VERSION ?= $(shell basename `pwd`)
 FTP_PREFIX=http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_$(SPECIES)/release_$(VERSION)
 MARTSERVICE_URL:=http://$(ENSEMBL_ARCHIVE).archive.ensembl.org/biomart/martservice

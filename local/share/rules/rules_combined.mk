@@ -1,7 +1,7 @@
 extern $(PRJ_ROOT)/dataset/mmusculus/$(MMUSCULUS_VERSION)/basic.annotation.gtf.gz
 extern $(PRJ_ROOT)/dataset/hsapiens/$(HSAPIENS_VERSION)/basic.annotation.gtf.gz
 
-GENOME_VERSION_MOUSE?=GRCm38
+GENOME_VERSION_MOUSE?=GRCm39
 GENOME_VERSION_HUMAN?=GRCh38
 
 .INTERMEDIATE:	relabeled_human_genome.fa relabeled_mouse_genome.fa
