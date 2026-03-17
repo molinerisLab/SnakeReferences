@@ -157,9 +157,50 @@ rule annotation_rRNA_complete_bed:
     shell:
         "bsort -k1,1 -k2,2n {input.p1} {input.p2} > {output}"
 
+#prova Anna
+ruleorder: rRNA_bed_combined_from_gtf > annotation_rRNA_complete_bed
 
+#rule rRNA_bed_combined_from_gtf:
+#    input:
+#        gtf="combined_annotation_H_M.gtf"
+#    output:
+#        bed="primary_assembly.annotation.rRNA_complete.bed"
+#    shell:
+#        """
+#        awk '$3=="transcript" && $0 ~ /rRNA/' {input.gtf} \
+#        | awk 'match($0,/gene_id "([^"]+)"/,a){{len=$5-$4+1; print $1"\t"($4-1)"\t"$5"\t"a[1]"\t"len"\t"$7}}' \
+#        | sort -k1,1 -k2,2n \
+#        | bedtools merge -i - -c 4,5,6 -o collapse,distinct,distinct \
+#        > {output.bed}
+#        """
 
-
+rule rRNA_bed_combined_from_gtf:
+    input:
+        gtf="combined_annotation_H_M.gtf"
+    output:
+        bed="primary_assembly.annotation.rRNA_complete.bed"
+    shell:
+        """
+        awk '$3=="transcript" && $0 ~ /rRNA/' {input.gtf} \
+        | awk 'match($0,/gene_id "([^"]+)"/,a) {{
+            chrom = $1
+            start = $4-1
+            end   = $5
+            name  = a[1]
+            score = 0
+            strand = $7
+            thickStart = start
+            thickEnd   = end
+            itemRgb    = 0
+            blockCount = 1
+            blockSizes = end-start ","
+            blockStarts= 0 ","
+            printf("%s\t%d\t%d\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%s\t%s\\n",
+                chrom, start, end, name, score, strand, thickStart, thickEnd, itemRgb, blockCount, blockSizes, blockStarts)
+        }}' \
+        | sort -k1,1 -k2,2n \
+        > {output.bed}
+        """
 rule repeat_rmsk_bed_gz:
     input:
         "repeat_rmsk.txt.gz"
