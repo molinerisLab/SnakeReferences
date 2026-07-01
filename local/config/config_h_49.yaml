@@ -1,0 +1,9 @@
+GENOME_ASSEMBLY: GRCh38
+VERSION: "49"
+
+SPECIES: human
+
+UCSC_VERSION: hg38
+
+STAR_VERSION: 2.7.11b
+STAR_sjdbOverhang: 149 # for 150 bp reads (bp reads length - 1)
