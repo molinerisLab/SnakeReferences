@@ -96,7 +96,7 @@ rule gunzip_fa:
     output:
         "{file}.fa"
     shell:
-        "gunzip {input} > {output}"
+        "gunzip -c {input} > {output}"
 
 
 # Generate this file : $(HSAPIENS_VERSION)/basic.annotation.gtf.gz and $(MMUSCULUS_VERSION)/basic.annotation.gtf.gz
