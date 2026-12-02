@@ -22,4 +22,4 @@ dependencies:
   - star=2.7.11b
   - pip:
     - spladder
-prefix: /home/aleone/SnakeReferences/local/env/conda
+prefix: /cfs/group/medico/software/SnakeReferences/local/env/conda
