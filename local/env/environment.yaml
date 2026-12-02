@@ -19,7 +19,7 @@ dependencies:
   - snakemake
   - stringtie
   - sqlite
-  - star=2.7.11b
+  - star
   - pip:
     - spladder
 prefix: /cfs/group/medico/software/SnakeReferences/local/env/conda
