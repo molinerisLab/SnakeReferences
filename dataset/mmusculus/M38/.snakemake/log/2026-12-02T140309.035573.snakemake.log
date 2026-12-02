@@ -1,0 +1,64 @@
+Building DAG of jobs...
+Using shell: /usr/bin/bash
+Provided cores: 64
+Rules claiming more threads will be scaled down.
+Conda environments: ignored
+Singularity containers: ignored
+Job stats:
+job                     count
+--------------------  -------
+annotation                  1
+annotation_gtf_unzip        1
+gunzip_fa                   1
+star_index                  1
+wget_fa_gz                  1
+total                       5
+
+Select jobs to execute...
+Execute 2 jobs...
+
+[Wed Dec  2 14:03:09 2026]
+localrule annotation:
+    output: primary_assembly.annotation.gtf.gz
+    jobid: 4
+    reason: Missing output files: primary_assembly.annotation.gtf.gz
+    wildcards: annotation=primary_assembly.annotation
+    resources: tmpdir=/tmp
+
+
+[Wed Dec  2 14:03:09 2026]
+localrule wget_fa_gz:
+    output: GRCm39.primary_assembly.genome.fa.gz
+    jobid: 2
+    reason: Missing output files: GRCm39.primary_assembly.genome.fa.gz
+    resources: tmpdir=/tmp
+
+[Wed Dec  2 14:03:36 2026]
+Finished job 4.
+1 of 5 steps (20%) done
+Select jobs to execute...
+Execute 1 jobs...
+
+[Wed Dec  2 14:03:36 2026]
+localrule annotation_gtf_unzip:
+    input: primary_assembly.annotation.gtf.gz
+    output: primary_assembly.annotation.gtf
+    jobid: 3
+    reason: Missing output files: primary_assembly.annotation.gtf; Input files updated by another job: primary_assembly.annotation.gtf.gz
+    resources: tmpdir=/tmp
+
+[Wed Dec  2 14:03:39 2026]
+Finished job 3.
+2 of 5 steps (40%) done
+Terminating processes on user request, this might take some time.
+[Wed Dec  2 14:08:35 2026]
+Error in rule wget_fa_gz:
+    jobid: 2
+    output: GRCm39.primary_assembly.genome.fa.gz
+    shell:
+        wget -O GRCm39.primary_assembly.genome.fa.gz -c http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M38/GRCm39.primary_assembly.genome.fa.gz
+        (one of the commands exited with non-zero exit code; note that snakemake uses bash strict mode!)
+
+Complete log: .snakemake/log/2026-12-02T140309.035573.snakemake.log
+WorkflowError:
+At least one job did not complete successfully.
