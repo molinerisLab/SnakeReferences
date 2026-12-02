@@ -1,1 +1,0 @@
-../../../local/share/makefiles/mmusculus_hsapiens_combined_M16_27
