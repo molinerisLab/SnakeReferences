@@ -15,7 +15,7 @@ rule gunzip_fa:
     output:
         "{file}.fa"
     shell:
-        "gunzip {input} > {output}"
+        "gunzip -c {input} > {output}"
 
 
 # Generate this file : $(HSAPIENS_VERSION)/basic.annotation.gtf.gz and $(MMUSCULUS_VERSION)/basic.annotation.gtf.gz
@@ -88,7 +88,7 @@ rule repeat_rmsk_bed_gz:
 
 rule star_index:
 	input:
-		genome=config["GENOME_ASSEMBLY"]+"primary_assembly.genome.fa",
+		genome=config["GENOME_ASSEMBLY"]+".primary_assembly.genome.fa",
 		annot="primary_assembly.annotation.gtf"
 	output:
 		config["GENOME_ASSEMBLY"]+".primary_assembly.star_index/"+config["STAR_VERSION"]+"/SA"

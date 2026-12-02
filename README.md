@@ -11,13 +11,13 @@ Processing RNA-Seq data requires heavy computational resources to build aligner 
 
 a) git clone the following repository:
 ```bash
-git clone -b develop --single-branch [https://github.com/molinerisLab/SnakeReferences.git](https://github.com/molinerisLab/SnakeReferences.git)
+git clone -b develop --single-branch https://github.com/molinerisLab/SnakeReferences.git](https://github.com/molinerisLab/SnakeReferences.git)
 ```
 b) 🌐 Create the conda environment:
 ```
 cd SnakeReferences
 ```
 ```
-conda env create   -f local/env/environment.yaml   --prefix SnakeReferences/local/env/conda
+conda env create   -f local/env/environment.yaml   --prefix local/env/conda
 ```
 ---

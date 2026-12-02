@@ -38,7 +38,6 @@ container: "../../../../snakeRnaSeq/dataset/v1/.snakemake/singularity/4507de8f54
 #container: "library://aleone/mycontainers/snakernaseq:1.0"
 include: "config.sk"
 include: "../../../local/rules/single_rules.smk"
-include: "../../../local/rules/single_rules_combined.smk"
 
 if os.path.exists("prj_Snakefile"):
 	include: "prj_Snakefile"
