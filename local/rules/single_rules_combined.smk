@@ -26,7 +26,7 @@ rule combine_genome:
 		h="relabeled_hsapiens_genome.fa",
 		m="relabeled_mmusculus_genome.fa"
 	output:
-		config["GENOME_HSAPIENS_VERSION"]+"_"+config["GENOME_MMUSCULUS_VERSION"]+"primary_assembly.genome.fa"
+		config["GENOME_HSAPIENS_VERSION"]+"_"+config["GENOME_MMUSCULUS_VERSION"]+".primary_assembly.genome.fa"
 	shell:"""
 		cat {input.h} {input.m} > {output}
 	"""
@@ -121,7 +121,7 @@ rule rRNA_bed_combined_from_gtf:
 
 rule star_index_combined:
 	input:
-		genome=config["GENOME_ASSEMBLY"]+"primary_assembly.genome.fa",
+		genome=config["GENOME_ASSEMBLY"]+".primary_assembly.genome.fa",
 		annot="combined_annotation_H_M.gtf"
 	output:
 		config["GENOME_ASSEMBLY"]+".primary_assembly.star_index_combined/"+config["STAR_VERSION"]+"/SA"
