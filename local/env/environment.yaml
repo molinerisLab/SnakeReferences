@@ -1,5 +1,6 @@
 name: SnakeReferences
 channels:
+  - conda-forge
   - bioconda
   - molinerislab
 dependencies:
@@ -11,7 +12,7 @@ dependencies:
   - dap
   - molinerislab::bsort
   - htslib
-  - kallisto 
+  - kallisto
   - pandas
   - perl
   - pip
