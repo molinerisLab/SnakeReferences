@@ -1,5 +1,6 @@
 name: SnakeReferences
 channels:
+  - conda-forge
   - bioconda
   - molinerislab
 dependencies:
@@ -11,7 +12,7 @@ dependencies:
   - dap
   - molinerislab::bsort
   - htslib
-  - kallisto 
+  - kallisto
   - pandas
   - perl
   - pip
@@ -19,7 +20,7 @@ dependencies:
   - snakemake
   - stringtie
   - sqlite
-  - star
+  - star=2.7.11b
   - pip:
     - spladder
 prefix: /cfs/group/medico/software/SnakeReferences/local/env/conda
